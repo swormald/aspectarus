@@ -5,9 +5,27 @@ function requireValid(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+// The repos were renamed from aspectaris-* to aspectarus-*. Pinned revisions still name the old
+// repos, and the old Pages paths only serve HTML redirects, so point old URLs at the renamed repos.
+const legacyPages = /^https:\/\/swormald\.github\.io\/aspectaris(?:-app(?=\/|$)|(?=[-/]|$))/;
+const legacyRepo = /^(https:\/\/(?:github\.com|raw\.githubusercontent\.com)\/swormald\/)aspectaris(?=[-/.]|$)/;
+
+export function currentUrl(href) {
+  return href.replace(legacyPages, 'https://swormald.github.io/aspectarus').replace(legacyRepo, '$1aspectarus');
+}
+
+// Data formats were renamed from aspectaris.* to aspectarus.*. Older pinned manifests declare the old IDs.
+export function currentFormat(id) {
+  return typeof id === 'string' ? id.replace(/^aspectaris\./, 'aspectarus.') : id;
+}
+
+export function hasFormat(formats, id) {
+  return Array.isArray(formats) && formats.some(format => currentFormat(format) === currentFormat(id));
+}
+
 export function webUrl(path, base) {
   requireValid(typeof path === 'string' && path.length, 'Missing URL');
-  const url = new URL(path, base);
+  const url = new URL(currentUrl(new URL(path, base).href));
   requireValid(['http:', 'https:'].includes(url.protocol), 'Expected HTTP or HTTPS URL');
   return url;
 }

@@ -9,7 +9,7 @@ while IFS=$'\t' read -r repo revision; do
   source="../../../$repo"
   target="$temp/projects/$revision"
   mkdir "$target"
-  if [[ "$repo" == aspectaris-viewer-3d-globe ]]; then
+  if [[ "$repo" == aspectarus-viewer-3d-globe ]]; then
     git -C "$source" archive "$revision" public/manifest.json | tar -x -C "$target" --strip-components=1
     mkdir "$temp/viewer"
     viewer_revision=$(node -p 'require("./project-lock.json").live?.rendererRevision || require("./project-lock.json").live?.viewerRevision || require("./project-lock.json").viewer.revision')

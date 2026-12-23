@@ -1,7 +1,7 @@
-# Aspectaris repo types
+# Aspectarus repo types
 
 Open a GitHub repo, Pages URL, or manifest in
-[Aspectaris](https://swormald.github.io/aspectaris/). The app reads
+[Aspectarus](https://swormald.github.io/aspectarus/). The app reads
 `repoType` to select a view. A regular `manifest.json` contains
 `schemaVersion: 1`, a stable UUID in `id`, `repoType`, and `entrypoints`.
 The public manifest lives at the repo and Pages root. Relative entrypoints
@@ -16,7 +16,7 @@ main and standalone map apps use the existing Vite layout under `apps/web/`.
 **`repoType: "app"`**.
 
 ```text
-aspectaris/
+aspectarus/
 ├── README.md
 ├── manifest.json
 ├── apps/web/
@@ -39,7 +39,7 @@ launcher, loaders, shared UI, and registered renderers. Vite publishes
 **`repoType: "project"`**.
 
 ```text
-aspectaris-project-body-demo/
+aspectarus-project-body-demo/
 ├── README.md
 ├── manifest.json
 ├── project/project.json
@@ -69,17 +69,17 @@ where the parent already pins the child. Older project configurations
 with a single object and a shard array still open. Older model-set pins
 open one model per page load without a model picker.
 
-[Demo collection](https://swormald.github.io/aspectaris-project-demo/project/project.json) ·
-[Body configuration](https://swormald.github.io/aspectaris-project-body-demo/project/project.json) ·
-[Heart configuration](https://swormald.github.io/aspectaris-project-heart/project/project.json) ·
-[Longevity configuration](https://swormald.github.io/aspectaris-project-longevity-map/project/project.json)
+[Demo collection](https://swormald.github.io/aspectarus-project-demo/project/project.json) ·
+[Body configuration](https://swormald.github.io/aspectarus-project-body-demo/project/project.json) ·
+[Heart configuration](https://swormald.github.io/aspectarus-project-heart/project/project.json) ·
+[Longevity configuration](https://swormald.github.io/aspectarus-project-longevity-map/project/project.json)
 
 ## Database shard
 
 **`repoType: "db-shard"`**.
 
 ```text
-aspectaris-db-longevity-research-sites/
+aspectarus-db-longevity-research-sites/
 ├── README.md
 ├── manifest.json
 ├── data/sites.json
@@ -98,16 +98,16 @@ Pages workflow generates the old lookup paths for existing consumers.
 The body shard joins stats by part UUID. The publication catalog uses
 JSON Lines, a schema under `schemas/`, and a Data Package for its exports
 and licensed copies.
-[Longevity shard](https://github.com/swormald/aspectaris-db-longevity-research-sites#readme) ·
-[Body stats](https://github.com/swormald/aspectaris-db-body-part-stats#readme) ·
-[Publications](https://github.com/swormald/aspectaris-db-publications#readme)
+[Longevity shard](https://github.com/swormald/aspectarus-db-longevity-research-sites#readme) ·
+[Body stats](https://github.com/swormald/aspectarus-db-body-part-stats#readme) ·
+[Publications](https://github.com/swormald/aspectarus-db-publications#readme)
 
 ## 3D viewer
 
 **`repoType: "viewer-3d"`**.
 
 ```text
-aspectaris-viewer-3d-model/
+aspectarus-viewer-3d-model/
 ├── README.md
 ├── manifest.json
 ├── package.json
@@ -127,17 +127,17 @@ aspectaris-viewer-3d-model/
 
 A root manifest identifies the viewer and
 the formats it accepts. `src/` contains reusable renderer code, and
-`site/` contains the Vite demo and any demo assets. Aspectaris bundles
+`site/` contains the Vite demo and any demo assets. Aspectarus bundles
 its registered renderers.
-[Globe viewer](https://github.com/swormald/aspectaris-viewer-3d-globe#readme) ·
-[Model viewer](https://github.com/swormald/aspectaris-viewer-3d-model#readme)
+[Globe viewer](https://github.com/swormald/aspectarus-viewer-3d-globe#readme) ·
+[Model viewer](https://github.com/swormald/aspectarus-viewer-3d-model#readme)
 
 ## Document viewer
 
 **`repoType: "viewer-document"`**.
 
 ```text
-aspectaris-viewer-pdf-db/
+aspectarus-viewer-pdf-db/
 ├── README.md
 ├── manifest.json
 ├── src/
@@ -161,16 +161,16 @@ and initial camera. Only the world scope loads the globe model. The
 gallery reads an index by organization UUID. The PDF viewer reads an
 individual record by paper UUID.
 
-[PDF database viewer](https://github.com/swormald/aspectaris-viewer-pdf-db) ·
-[PDF viewer](https://github.com/swormald/aspectaris-viewer-pdf) ·
-[OT project](https://github.com/swormald/aspectaris-project-ot-research)
+[PDF database viewer](https://github.com/swormald/aspectarus-viewer-pdf-db) ·
+[PDF viewer](https://github.com/swormald/aspectarus-viewer-pdf) ·
+[OT project](https://github.com/swormald/aspectarus-project-ot-research)
 
 ## 3D object
 
 **`repoType: "object-3d"`**.
 
 ```text
-aspectaris-3d-human-body/
+aspectarus-3d-human-body/
 ├── README.md
 ├── manifest.json
 ├── assets/
@@ -189,8 +189,8 @@ The root manifest points to geometry under
 `assets/` or to a versioned external URL. A selectable GLB declares
 `format: "glb-parts-v1"` and supplies a part index mapping UUIDs to model
 nodes. Include source attribution and licensing information when required.
-[Earth assets](https://github.com/swormald/aspectaris-3d-earth#readme) ·
-[Human body](https://github.com/swormald/aspectaris-3d-human-body#readme)
+[Earth assets](https://github.com/swormald/aspectarus-3d-earth#readme) ·
+[Human body](https://github.com/swormald/aspectarus-3d-human-body#readme)
 
 ## Stable manifest links
 
@@ -205,4 +205,4 @@ assets/heart/
 A `latest.json` can declare `repoType: "redirect"` and link to a pinned
 manifest by UUID, type, commit SHA, and URL. The app follows one hop and
 resolves payload paths from the target. Project dependencies use concrete
-pins. [Full-body example](https://swormald.github.io/aspectaris-3d-human-body/full-body/latest.json)
+pins. [Full-body example](https://swormald.github.io/aspectarus-3d-human-body/full-body/latest.json)

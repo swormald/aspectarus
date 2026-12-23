@@ -1,4 +1,4 @@
-# Aspectaris
+# Aspectarus
 
 An interactive globe of longevity clinics, companies, and research centers.
 
@@ -14,10 +14,10 @@ institution shard, the Earth geometry, and the viewer by UUID and commit.
 | Repo | Owns | Minimal site |
 |---|---|---|
 | This repo | App shell, project loader, sidebar | Vite build in `apps/web/dist` |
-| `../aspectaris-project-longevity-map` | Project and dependency pins | `site/index.html` |
-| `../aspectaris-db-longevity-research-sites` | Institution and site records | `site/index.html` |
-| `../aspectaris-3d-earth` | Earth geometry and attribution | `site/index.html` |
-| `../aspectaris-viewer-3d-globe` | Renderer and standalone demo | Vite build in `dist` |
+| `../aspectarus-project-longevity-map` | Project and dependency pins | `site/index.html` |
+| `../aspectarus-db-longevity-research-sites` | Institution and site records | `site/index.html` |
+| `../aspectarus-3d-earth` | Earth geometry and attribution | `site/index.html` |
+| `../aspectarus-viewer-3d-globe` | Renderer and standalone demo | Vite build in `dist` |
 
 ## Develop and publish
 
@@ -27,7 +27,7 @@ npm --prefix apps/web run dev
 npm --prefix apps/web run build
 ```
 
-Click **Open repo** in the live app and paste an Aspectaris GitHub repo URL,
+Click **Open repo** in the live app and paste an Aspectarus GitHub repo URL,
 Pages URL, or direct manifest URL. The public manifest is `manifest.json`.
 Individual companion sites publish themselves through GitHub Actions.
 
@@ -63,13 +63,13 @@ It introduces a model viewer, a schematic GLB, and a stats shard.
 
 | Companion checkout | Public payload |
 |---|---|
-| `../aspectaris-project-body-demo` | Project manifest with `renderer: "glb-parts-v1"` and pinned object, viewer, and shard references |
-| `../aspectaris-3d-human-body` | Self-contained GLB and `parts.json`, mapping each stable UUID to a unique named model node |
-| `../aspectaris-db-body-part-stats` | `stats.json` with one record per part UUID, a label, and numeric metrics with optional units |
-| `../aspectaris-viewer-3d-model` | Generic Three.js model renderer and standalone browser demo |
+| `../aspectarus-project-body-demo` | Project manifest with `renderer: "glb-parts-v1"` and pinned object, viewer, and shard references |
+| `../aspectarus-3d-human-body` | Self-contained GLB and `parts.json`, mapping each stable UUID to a unique named model node |
+| `../aspectarus-db-body-part-stats` | `stats.json` with one record per part UUID, a label, and numeric metrics with optional units |
+| `../aspectarus-viewer-3d-model` | Generic Three.js model renderer and standalone browser demo |
 
 The model object declares `format: "glb-parts-v1"`. The shard declares
-`provides: ["aspectaris.part-stats.v1"]`, matching the viewer's `accepts`.
+`provides: ["aspectarus.part-stats.v1"]`, matching the viewer's `accepts`.
 The app joins `stats[].partId` to `parts[].id`. Keep the UUID when updating a
 mesh and update its node mapping if the node is renamed. A model can have
 parts without data. Duplicate records and stats for unknown parts fail when
@@ -88,12 +88,12 @@ measurements or condition associations, and support for larger assets.
 
 An optional `latest.json` can declare `repoType: "redirect"` and a target
 with the expected type, UUID, full commit SHA, and manifest URL. Pass this
-link through **Open repo**. Aspectaris follows one hop, checks the pinned
+link through **Open repo**. Aspectarus follows one hop, checks the pinned
 target, and resolves asset paths from the target manifest. A project can
 continue to pin a concrete manifest directly.
 
-[Heart model redirect](https://swormald.github.io/aspectaris-3d-human-body/heart/latest.json)
+[Heart model redirect](https://swormald.github.io/aspectarus-3d-human-body/heart/latest.json)
 
 ## Publications
 
-Open the [publication catalog](https://swormald.github.io/aspectaris-db-publications/) or paste its repo URL into the launcher to search citations and open available PDFs.
+Open the [publication catalog](https://swormald.github.io/aspectarus-db-publications/) or paste its repo URL into the launcher to search citations and open available PDFs.

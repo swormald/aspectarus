@@ -1,6 +1,6 @@
 import { showViewerHeader } from './viewer-header.js';
 import { createProjectTransitions } from './project-transitions.js';
-import { dependency, loadEarth, readJson, webUrl } from './project-loader.js';
+import { dependency, hasFormat, loadEarth, readJson, webUrl } from './project-loader.js';
 
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
@@ -26,8 +26,8 @@ export async function openDocumentProject(config, base, page, {
     dependency(config.shards.organizations, base, 'db-shard'),
     dependency(config.shards.publications, base, 'db-shard'),
   ]);
-  if (!org.provides?.includes(config.formats.organizations)
-    || !papers.provides?.includes(config.formats.publications)) {
+  if (!hasFormat(org.provides, config.formats.organizations)
+    || !hasFormat(papers.provides, config.formats.publications)) {
     throw new Error('Unsupported document project data format.');
   }
   const sites = await readJson(webUrl(org.entrypoints.snapshot, orgUrl));

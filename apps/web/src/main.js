@@ -1,6 +1,6 @@
 import lock from '../project-lock.json';
 import modelLock from '../model-lock.json';
-import { loadEarth, loadProject, loadSites, manifest, readJson, resolveRepoManifest, webUrl } from './project-loader.js';
+import { hasFormat, loadEarth, loadProject, loadSites, manifest, readJson, resolveRepoManifest, webUrl } from './project-loader.js';
 import { repoManifestUrl, showRepo, showTable } from './repo-browser.js';
 import { mountGlobe } from './viewer/viewer.js';
 import { addProjectNavigation, openCollection, readProjectScene } from './project-graph.js';
@@ -17,11 +17,11 @@ const modelDemo = new URL(import.meta.env.PROD ? modelLock.liveProject : `./mode
 const demoLink = new URL(page.pathname, page);
 demoLink.searchParams.set('repo', modelDemo.href);
 document.querySelector('#body-demo-link').href = demoLink.href;
-const otManifest = 'https://raw.githubusercontent.com/swormald/aspectaris-project-ot-research/main/manifest.json';
+const otManifest = 'https://raw.githubusercontent.com/swormald/aspectarus-project-ot-research/main/manifest.json';
 const otProjectId = 'dd435653-e631-50ed-a31b-0c9b63d63520';
 document.querySelector('#ot-research-link').href = '?repo=' + encodeURIComponent(otManifest);
 document.querySelector('#project-demo-link').href =
-  '?repo=https://github.com/swormald/aspectaris-project-demo';
+  '?repo=https://github.com/swormald/aspectarus-project-demo';
 const initialCamera = { lat: 27, lng: -77, altitude: 1.75 };
 
 document.querySelector('#open-repo').addEventListener('click', () => dialog.showModal());
@@ -76,7 +76,7 @@ async function openProject(url, entry) {
   const project = entry || await manifest(url, 'project');
   const expectedId = page.searchParams.get('projectId');
   if (expectedId && project.id !== expectedId) throw new Error('Unexpected project UUID.');
-  const title = project.name || 'Aspectaris project';
+  const title = project.name || 'Aspectarus project';
   const configUrl = webUrl(project.entrypoints.project, url);
   const config = await readJson(configUrl, url.href === otManifest ? { cache: 'no-cache' } : undefined);
   if (config.schemaVersion !== undefined && config.schemaVersion !== 2) {
@@ -141,7 +141,7 @@ async function start() {
   const requested = repoManifestUrl(input, page);
   const legacyOt = new URL('./projects/ot-research/manifest.json', page);
   if (requested.origin + requested.pathname === legacyOt.href
-    || requested.origin + requested.pathname === 'https://swormald.github.io/aspectaris-project-ot-research/manifest.json') {
+    || requested.origin + requested.pathname === 'https://swormald.github.io/aspectarus-project-ot-research/manifest.json') {
     const canonical = new URL(page);
     canonical.searchParams.set('repo', otManifest);
     window.location.replace(canonical);
@@ -149,19 +149,19 @@ async function start() {
   }
   const { entry, url } = await resolveRepoManifest(requested);
   const title = entry.name || entry.repoType;
-  document.title = `${title} · Aspectaris`;
+  document.title = `${title} · Aspectarus`;
 
   switch (entry.repoType) {
     case 'project':
       await openProject(url, entry);
       break;
     case 'db-shard': {
-      if (entry.provides?.includes('aspectaris.publications.v1')) {
+      if (hasFormat(entry.provides, 'aspectarus.publications.v1')) {
         const { showPublications } = await import('./publications.js');
         await showPublications({ entry, url }, title);
         break;
       }
-      if (entry.provides?.includes('aspectaris.part-stats.v1')) {
+      if (hasFormat(entry.provides, 'aspectarus.part-stats.v1')) {
         const { loadPartStats, showPartStats } = await import('./model-project.js');
         showPartStats(await loadPartStats([{ entry, url }]), title);
         break;
@@ -189,7 +189,7 @@ async function start() {
         await openProject(modelDemo);
         break;
       }
-      if (entry.id !== viewer.id) throw new Error('This viewer is not registered in Aspectaris.');
+      if (entry.id !== viewer.id) throw new Error('This viewer is not registered in Aspectarus.');
       const demoUrl = new URL(lock.live.demoShard);
       const demoShard = await manifest(demoUrl, 'db-shard');
       const data = await loadSites([{ entry: demoShard, url: demoUrl }]);

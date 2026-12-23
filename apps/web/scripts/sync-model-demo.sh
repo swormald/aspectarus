@@ -10,7 +10,7 @@ while IFS=$'\t' read -r repo revision; do
   source="../../../$repo"
   target="$temp/model-demo/$revision"
   mkdir "$target"
-  if [[ "$repo" == aspectaris-viewer-3d-model ]]; then
+  if [[ "$repo" == aspectarus-viewer-3d-model ]]; then
     git -C "$source" archive "$revision" public/manifest.json | tar -x -C "$target" --strip-components=1
     renderer_revision=$(node -p 'require("./model-lock.json").rendererRevision || require("./model-lock.json").viewer.revision')
     git -C "$source" show "$renderer_revision:src/model-viewer.js" > "$temp/model-renderer.js"

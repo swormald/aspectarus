@@ -7,6 +7,6 @@
     "snapshot": "stats.json"
   },
   "provides": [
-    "aspectaris.part-stats.v1"
+    "aspectarus.part-stats.v1"
   ]
 }

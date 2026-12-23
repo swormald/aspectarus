@@ -1,10 +1,10 @@
-import { dependency, readJson, webUrl } from './project-loader.js';
+import { dependency, hasFormat, readJson, webUrl } from './project-loader.js';
 import { showRepo } from './repo-browser.js';
 import { mountModel } from './model-renderer.js';
 import { bindDetailsDrawer, createEntryList } from './site-panel/index.js';
 
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
-const statsType = 'aspectaris.part-stats.v1';
+const statsType = 'aspectarus.part-stats.v1';
 
 export async function loadModelParts({ entry, url }) {
   if (entry.format !== 'glb-parts-v1') throw new Error('Expected an indexed GLB model.');
@@ -30,7 +30,7 @@ export async function loadModelParts({ entry, url }) {
 export async function loadPartStats(sources) {
   const stats = new Map();
   const snapshots = await Promise.all(sources.map(({ entry, url }) => {
-    if (!entry.provides?.includes(statsType)) throw new Error('This shard does not provide part stats.');
+    if (!hasFormat(entry.provides, statsType)) throw new Error('This shard does not provide part stats.');
     return readJson(webUrl(entry.entrypoints.snapshot, url));
   }));
   for (const snapshot of snapshots) {
@@ -60,7 +60,7 @@ export async function loadModelProject(config, url, supportedViewer) {
     dependency(config.viewer, url, 'viewer-3d'),
     ...config.shards.map(ref => dependency(ref, url, 'db-shard')),
   ]);
-  if (!viewer.entry.accepts?.includes(statsType)) throw new Error('The viewer does not accept part stats.');
+  if (!hasFormat(viewer.entry.accepts, statsType)) throw new Error('The viewer does not accept part stats.');
   const [geometry, ...datasets] = await Promise.all([
     loadModelParts(object),
     ...shards.map(shard => loadPartStats([shard])),
