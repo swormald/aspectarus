@@ -1,0 +1,27 @@
+// @aspectarus/app: loading a project for an app that supports a fixed set of viewer revisions.
+import { dependency, requireValid } from '@aspectarus/core';
+import { loadEarth, loadSites } from '@aspectarus/db';
+
+export async function loadProject(url, supportedViewer, config) {
+  requireValid(Array.isArray(config?.shards) && config.shards.length, 'Project has no data shards');
+  requireValid(config.viewer?.id === supportedViewer.id && supportedViewer.revisions.includes(config.viewer.revision),
+    'This app does not support the project’s viewer revision');
+  const { initialCamera } = config;
+  requireValid(initialCamera && [initialCamera.lat, initialCamera.lng, initialCamera.altitude].every(Number.isFinite),
+    'Invalid initial camera');
+
+  const [earth, viewerSource, ...shards] = await Promise.all([
+    dependency(config.earth, url, 'object-3d'),
+    dependency(config.viewer, url, 'viewer-3d'),
+    ...config.shards.map(ref => dependency(ref, url, 'db-shard')),
+  ]);
+  return { ...await loadSites(shards, config.shardKeys), ...await loadEarth(earth), initialCamera, viewerSource };
+}
+
+// A link that reopens the app on another repo or project.
+export function appLink(page, repo, id) {
+  const link = new URL(page.pathname, page);
+  link.searchParams.set('repo', repo);
+  if (id) link.searchParams.set('projectId', id);
+  return link;
+}

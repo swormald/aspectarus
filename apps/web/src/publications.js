@@ -1,5 +1,5 @@
 import { showRepo } from './repo-browser.js';
-import { webUrl } from './project-loader.js';
+import { webUrl } from '@aspectarus/core';
 
 export async function showPublications({ entry, url }, title) {
   const snapshot = webUrl(entry.entrypoints.snapshot, url);

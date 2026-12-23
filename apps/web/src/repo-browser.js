@@ -1,19 +1,4 @@
-import { webUrl } from './project-loader.js';
-
-export function repoManifestUrl(input, page) {
-  const url = webUrl(input, page);
-  if (url.hostname === 'github.com') {
-    const match = url.pathname.match(/^\/([\w-]+)\/([\w.-]+)\/?$/);
-    if (!match) throw new Error('Enter a GitHub repository URL or a direct manifest URL.');
-    const [, owner, repo] = match;
-    return new URL(repo.toLowerCase() === owner.toLowerCase() + '.github.io'
-      ? `https://${owner}.github.io/manifest.json`
-      : `https://${owner}.github.io/${repo.replace(/\.git$/, '')}/manifest.json`);
-  }
-  if (url.pathname.endsWith('.json')) return url;
-  url.pathname = url.pathname.replace(/\/index\.html$/, '/').replace(/\/?$/, '/');
-  return new URL('manifest.json', url);
-}
+import { webUrl } from '@aspectarus/core';
 
 export function showRepo(title) {
   document.body.prepend(document.querySelector('#open-repo'));

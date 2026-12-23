@@ -27,10 +27,20 @@ institution shard, the Earth geometry, and the viewer by UUID and commit.
 ## Develop and publish
 
 ```sh
-npm --prefix apps/web ci
-npm --prefix apps/web run dev
-npm --prefix apps/web run build
+npm ci
+npm run dev
+npm run build
 ```
+
+The repo is an npm workspace. `apps/web` is the app; `libs/` holds the shared
+code it imports, each library depending only on those above it:
+
+| Library | Contents |
+|---|---|
+| `@aspectarus/core` | Manifests, pinned references, URLs (including old `aspectaris` links), formats, `project.json` parsing |
+| `@aspectarus/db` | Loaders for site shards and Earth geometry |
+| `@aspectarus/viewer` | Matching pinned viewers to registered ones, format checks |
+| `@aspectarus/app` | Loading a project for the viewer revisions an app supports, app links |
 
 Click **Open repo** in the live app and paste an Aspectarus GitHub repo URL,
 Pages URL, or direct manifest URL. The public manifest is `manifest.json`.

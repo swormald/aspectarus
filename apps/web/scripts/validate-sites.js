@@ -3,7 +3,7 @@
 import { ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv';
-import { currentUrl } from '../src/project-loader.js';
+import { currentUrl } from '@aspectarus/core';
 
 const read = path => JSON.parse(readFileSync(new URL(path, new URL('../', import.meta.url)), 'utf8'));
 // Pinned revisions may still name the old aspectaris-* repos; resolve them as the app does.

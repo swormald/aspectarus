@@ -1,0 +1,12 @@
+{
+  "name": "aspectarus",
+  "private": true,
+  "workspaces": [
+    "libs/*",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build -w apps/web",
+    "dev": "npm run dev -w apps/web"
+  }
+}

@@ -1,4 +1,4 @@
-import { webUrl } from './project-loader.js';
+import { webUrl } from '@aspectarus/core';
 
 function repositoryUrl(url) {
   if (url.hostname === 'raw.githubusercontent.com') {

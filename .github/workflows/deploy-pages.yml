@@ -23,13 +23,11 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci
-        working-directory: apps/web
       - name: Build globe
         run: npm run build
-        working-directory: apps/web
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

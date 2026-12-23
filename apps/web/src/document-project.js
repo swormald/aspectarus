@@ -1,6 +1,7 @@
 import { showViewerHeader } from './viewer-header.js';
 import { createProjectTransitions } from './project-transitions.js';
-import { dependency, hasFormat, loadEarth, readJson, webUrl } from './project-loader.js';
+import { dependency, hasFormat, readJson, webUrl } from '@aspectarus/core';
+import { loadEarth } from '@aspectarus/db';
 
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 

@@ -12,6 +12,10 @@
     "predev": "npm run sync:document-viewers"
   },
   "dependencies": {
+    "@aspectarus/app": "*",
+    "@aspectarus/core": "*",
+    "@aspectarus/db": "*",
+    "@aspectarus/viewer": "*",
     "@fontsource-variable/archivo": "^5.3.0",
     "@mapbox/vector-tile": "^3.0.0",
     "globe.gl": "^2.46.2",

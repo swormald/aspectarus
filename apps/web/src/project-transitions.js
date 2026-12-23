@@ -1,4 +1,4 @@
-import { webUrl } from './project-loader.js';
+import { webUrl } from '@aspectarus/core';
 
 const preloadLimit = 8 * 1024 * 1024;
 

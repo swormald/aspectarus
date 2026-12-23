@@ -1,4 +1,4 @@
-import { dependency, hasFormat, readJson, webUrl } from './project-loader.js';
+import { dependency, hasFormat, readJson, webUrl } from '@aspectarus/core';
 import { showRepo } from './repo-browser.js';
 import { mountModel } from './model-renderer.js';
 import { bindDetailsDrawer, createEntryList } from './site-panel/index.js';

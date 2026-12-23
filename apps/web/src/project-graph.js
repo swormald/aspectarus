@@ -1,37 +1,7 @@
-import { webUrl } from './project-loader.js';
+import { projectRefs, webUrl } from '@aspectarus/core';
+import { appLink } from '@aspectarus/app';
 import { createProjectTransitions } from './project-transitions.js';
 import { showRepo } from './repo-browser.js';
-
-const uuidPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
-const revisionPattern = /^[\da-f]{40}$/;
-
-function appLink(page, repo, id) {
-  const link = new URL(page.pathname, page);
-  link.searchParams.set('repo', repo);
-  if (id) link.searchParams.set('projectId', id);
-  return link;
-}
-
-function dependencies(object, label) {
-  if (!object || typeof object !== 'object' || Array.isArray(object)) {
-    throw new Error(`Expected named project ${label}.`);
-  }
-  return Object.entries(object);
-}
-
-function projectRefs(references = [], base) {
-  if (!Array.isArray(references)) throw new Error('Expected a list of project references.');
-  return references.map(ref => {
-    if (!ref || ref.repoType !== 'project' || !uuidPattern.test(ref.id) || typeof ref.name !== 'string') {
-      throw new Error('Invalid project reference.');
-    }
-    const url = webUrl(ref.manifest, base);
-    if (ref.revision !== undefined && (!revisionPattern.test(ref.revision) || !url.pathname.includes(`/${ref.revision}/`))) {
-      throw new Error('Invalid project revision pin.');
-    }
-    return { ...ref, url };
-  });
-}
 
 export function openCollection(config, title, base, page) {
   const content = showRepo(title);
@@ -46,24 +16,6 @@ export function openCollection(config, title, base, page) {
     fillLinks(list, refs, page);
     content.append(heading, list);
   }
-}
-
-export function readProjectScene(config, legacyModelKey) {
-  let model = config.model;
-  let selected;
-  // Older pinned scene configurations can still open one model at a time.
-  if (!model) {
-    const models = dependencies(config.models, 'models');
-    selected = legacyModelKey || config.defaultModel;
-    model = models.find(([key]) => key === selected)?.[1];
-  }
-  if (!model) throw new Error('The project model is not available.');
-  const shards = dependencies(config.shards, 'shards').filter(([, ref]) => {
-    if (ref?.models === undefined) return true;
-    if (!selected || !Array.isArray(ref.models)) throw new Error('Invalid model scope on a shard.');
-    return ref.models.includes(selected);
-  });
-  return { selected, model, shards: shards.map(([, ref]) => ref), shardKeys: shards.map(([key]) => key) };
 }
 
 function fillLinks(list, refs, page) {
