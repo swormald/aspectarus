@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Aspectarus">
+  <title>Aspectarus</title>
+  <rect width="120" height="120" rx="26" fill="#F6F5F0"/>
+  <g transform="translate(60 60) scale(0.8) translate(-60 -60)"><path d="M28 28L92 28L28 92Z" fill="#E3C090"/><path d="M92 28L92 92L28 92Z" fill="#C8A97F"/><path d="M46 4L74 4L46 116Z" fill="#FA9631"/><path d="M74 4L74 116L46 116Z" fill="#DC842B"/><path d="M4 46L116 46L4 74Z" fill="#597659"/><path d="M116 46L116 74L4 74Z" fill="#4E684E"/></g>
+</svg>

@@ -1,4 +1,9 @@
-# Aspectarus
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/aspectarus-logo-horizontal-light.svg">
+    <img src="brand/aspectarus-logo-horizontal.svg" alt="Aspectarus" width="320">
+  </picture>
+</h1>
 
 An interactive globe of longevity clinics, companies, and research centers.
 
