@@ -1,4 +1,4 @@
-// @aspectarus/app: loading a project for an app that supports a fixed set of viewer revisions.
+// Loading a project for the viewer revisions this app supports, and links that reopen the app.
 import { dependency, requireValid } from '@aspectarus/core';
 import { loadEarth, loadSites } from '@aspectarus/db';
 

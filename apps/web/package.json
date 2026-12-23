@@ -12,7 +12,6 @@
     "predev": "npm run sync:document-viewers"
   },
   "dependencies": {
-    "@aspectarus/app": "*",
     "@aspectarus/core": "*",
     "@aspectarus/db": "*",
     "@aspectarus/viewer": "*",

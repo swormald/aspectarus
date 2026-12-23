@@ -1,5 +1,5 @@
 import { projectRefs, webUrl } from '@aspectarus/core';
-import { appLink } from '@aspectarus/app';
+import { appLink } from './project.js';
 import { createProjectTransitions } from './project-transitions.js';
 import { showRepo } from './repo-browser.js';
 
