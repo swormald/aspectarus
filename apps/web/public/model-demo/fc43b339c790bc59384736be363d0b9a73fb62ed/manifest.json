@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "id": "6a82c7ff-fb30-52a5-989e-2da58b2a9782",
-  "repoType": "project",
-  "name": "Body stats demo",
-  "entrypoints": {
-    "project": "project.json"
-  }
-}

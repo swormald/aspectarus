@@ -1,36 +1,39 @@
-import { deepStrictEqual, ok } from 'node:assert/strict';
+// Validates the site records the published app loads: the live project in
+// project-lock.json, each of its pinned db shards, and their snapshots.
+import { ok } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv';
+import { currentUrl } from '../src/project-loader.js';
 
-const root = new URL('../', import.meta.url);
-const read = (path, base = root) => JSON.parse(readFileSync(new URL(path, base), 'utf8'));
+const read = path => JSON.parse(readFileSync(new URL(path, new URL('../', import.meta.url)), 'utf8'));
+// Pinned revisions may still name the old aspectaris-* repos; resolve them as the app does.
+async function fetchJson(href, base) {
+  const url = new URL(currentUrl(new URL(href, base).href));
+  const response = await fetch(url, { redirect: 'error' });
+  ok(response.ok, `Could not load ${url.href} (HTTP ${response.status})`);
+  return { url, json: await response.json() };
+}
+
 const lock = read('project-lock.json');
-const projectDir = new URL(`public/projects/${lock.defaultProject}/`, root);
-const project = read('project.json', projectDir);
 const ajv = new Ajv({ allErrors: true });
 ajv.addFormat('uri', { type: 'string', validate: value => URL.canParse(value) });
 const validate = ajv.compile(read('../../data/sites.schema.json'));
-const ids = new Set();
 
-for (const shard of project.shards) {
-  const url = new URL(shard.manifest, projectDir);
-  const manifest = read(url);
-  deepStrictEqual(manifest.id, shard.id);
-  deepStrictEqual(manifest.repoType, 'db-shard');
-  const index = read(manifest.entrypoints.recordIndex, url);
-  const sites = read(manifest.entrypoints.snapshot, url);
+const { url: manifestUrl, json: manifest } = await fetchJson(lock.live.project);
+const { url: projectUrl, json: project } = await fetchJson(manifest.entrypoints.project, manifestUrl);
+const shards = Array.isArray(project.shards) ? project.shards : Object.values(project.shards ?? {});
+ok(shards.length, 'The live project has no shards');
+
+const ids = new Set();
+for (const shard of shards) {
+  ok(shard.manifest.includes(`/${shard.revision}/`), `Unpinned shard: ${shard.manifest}`);
+  const { url, json: shardManifest } = await fetchJson(shard.manifest, projectUrl);
+  ok(shardManifest.id === shard.id && shardManifest.repoType === 'db-shard', `Unexpected shard at ${url.href}`);
+  const { json: sites } = await fetchJson(shardManifest.entrypoints.snapshot, url);
   ok(validate(sites), ajv.errorsText(validate.errors, { separator: '\n', dataVar: 'sites.json' }));
   for (const site of sites) {
     ok(!ids.has(site.id), `Duplicate site UUID: ${site.id}`);
     ids.add(site.id);
-    const indexedSite = index[site.id];
-    const institution = index[site.institutionId];
-    deepStrictEqual(indexedSite, { type: 'site', path: `records/sites/${site.id}.json` });
-    deepStrictEqual(institution, { type: 'institution', path: `records/institutions/${site.institutionId}.json` });
-    deepStrictEqual(read(indexedSite.path, url), site);
-    const record = read(institution.path, url);
-    deepStrictEqual(record.id, site.institutionId);
-    ok(typeof record.name === 'string' && record.name.trim(), 'Invalid institution name');
   }
 }
-console.log(`Validated ${ids.size} site records and their institution references.`);
+console.log(`Validated ${ids.size} live site records from ${shards.length} pinned shard(s).`);

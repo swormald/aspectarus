@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "id": "4c313a31-28ab-5f57-bdfc-415df9143310",
-  "repoType": "db-shard",
-  "entrypoints": {
-    "recordIndex": "index.json",
-    "snapshot": "sites.json"
-  }
-}

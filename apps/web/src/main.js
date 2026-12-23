@@ -13,7 +13,7 @@ const status = document.querySelector('#map-status');
 const dialog = document.querySelector('#repo-dialog');
 const repoInput = document.querySelector('#repo-url');
 const viewer = { id: lock.viewer.id, revisions: [lock.viewer.revision, lock.live.previousViewerRevision, lock.live.viewerRevision] };
-const modelDemo = new URL(import.meta.env.PROD ? modelLock.liveProject : `./model-demo/${modelLock.project}/manifest.json`, page);
+const modelDemo = new URL(modelLock.liveProject, page);
 const demoLink = new URL(page.pathname, page);
 demoLink.searchParams.set('repo', modelDemo.href);
 document.querySelector('#body-demo-link').href = demoLink.href;

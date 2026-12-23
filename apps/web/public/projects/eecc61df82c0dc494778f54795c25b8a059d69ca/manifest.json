@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "id": "d7cdcf7e-cd8a-5acc-a3a0-f623e392b54a",
-  "repoType": "object-3d",
-  "entrypoints": {
-    "countries": "countries.json",
-    "regions": "regions.json"
-  }
-}

@@ -45,11 +45,10 @@ new viewer code.
 
 To update the default release, publish the companion commits, update the
 project’s pins, and update `live` in `apps/web/project-lock.json`. When the
-viewer changes, run `bash apps/web/scripts/sync-project.sh` to export the
-registered viewer source from the sibling checkout before building.
-
-Older project links can still use the staged release under
-`apps/web/public/projects/`. For new repos, use the
+viewer changes, run `bash apps/web/scripts/sync-globe-viewer.sh` to export the
+registered viewer source from the sibling checkout before building. The build
+validates the live project's pinned site records against
+`data/sites.schema.json`. For new repos, use the
 [repo structure guide](docs/repo-types.md).
 
 Each site retains its old ID as `legacyId` and points to its institution via
@@ -80,10 +79,11 @@ mesh and update its node mapping if the node is renamed. A model can have
 parts without data. Duplicate records and stats for unknown parts fail when
 opening the project. The GLB must embed its buffers and images.
 
-Run `bash apps/web/scripts/sync-model-demo.sh` to restage the commits in
-`apps/web/model-lock.json`. The published app uses the pinned public project in `liveProject`, which
-resolves to the companion repos on GitHub. The staged snapshots keep the
-local demo available.
+The app, locally and published, opens the pinned public project in
+`liveProject` in `apps/web/model-lock.json`, which resolves to the companion
+repos on GitHub. When the renderer changes, run
+`bash apps/web/scripts/sync-model-renderer.sh` to export it from the sibling
+checkout.
 
 The schematic demo’s stats are synthetic. The separate Body Project opens the full-body reference model and links to the Heart Project. A research atlas would
 need a licensed anatomical model, curated anatomy identifiers, sourced
