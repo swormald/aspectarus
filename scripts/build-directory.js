@@ -28,11 +28,12 @@ for (const repo of found.sort((a, b) => a.created_at.localeCompare(b.created_at)
     if (error) throw new Error(error);
     if (manifest.id === own.id) continue;
     if (byId.has(manifest.id)) throw new Error(`same id as ${byId.get(manifest.id).repo}`);
-    const { id, name, description, db, viewer, app, references } = manifest;
+    const { id, name, description, db, viewers, app, references } = manifest;
     byId.set(id, {
       id, name, description, repo: repo.html_url, manifest: url,
       provides: db && Object.keys(db.provides),
-      accepts: viewer && Object.keys(viewer.accepts),
+      accepts: viewers && [...new Set(Object.values(viewers).flatMap(({ accepts }) => Object.keys(accepts)))],
+      previews: viewers && Object.values(viewers).map(({ preview }) => new URL(preview, url).href),
       app: app && true,
       references: references && true,
     });

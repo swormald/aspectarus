@@ -90,10 +90,10 @@ async function checkDb({ records: path, provides }) {
   if (all.reduce((sum, file) => sum + statSync(join(root, file)).size, 0) > maxDbBytes) errors.push('db/ is larger than 200 MB.');
 }
 
-async function checkViewer({ module, stylesheet, icon, accepts }) {
-  await loadSchemas('viewer.accepts', accepts);
-  mustExist('viewer.stylesheet', stylesheet);
-  mustExist('viewer.icon', icon);
+async function checkViewer(name, { module, stylesheet, preview, accepts }) {
+  await loadSchemas(`viewers.${name}.accepts`, accepts);
+  mustExist(`viewers.${name}.stylesheet`, stylesheet);
+  mustExist(`viewers.${name}.preview`, preview);
   checkPage('viewer/index.html');
   await init;
   await check(module, () => {
@@ -123,14 +123,17 @@ async function checkReferences(path, manifest, uses) {
     return records[name] ??= name === 'self' ? JSON.parse(read(db.records)) : load(new URL(db.records, url));
   }
   async function checkPlace({ dbs = [], viewer, app, record, part }) {
-    for (const [kind, name] of [...dbs.map(name => ['db', name]), ['viewer', viewer], ['app', app]]) {
+    const [viewerRepo, viewerName] = viewer?.split('/') ?? [];
+    for (const [kind, name] of [...dbs.map(name => ['db', name]), ['viewers', viewerRepo], ['app', app]]) {
       if (!name) continue;
       if (!repos[name]) throw new Error(`${name} is not in uses in manifest.json.`);
       if (!repos[name].manifest[kind]) throw new Error(`${name} has no ${kind}.`);
     }
+    const shows = viewer && repos[viewerRepo].manifest.viewers[viewerName];
+    if (viewer && !shows) throw new Error(`${viewerRepo} has no viewer ${viewerName}.`);
     for (const name of viewer ? dbs : []) {
       const formats = Object.keys(repos[name].manifest.db.provides);
-      if (!formats.some(format => repos[viewer].manifest.viewer.accepts[format])) throw new Error(`${viewer} can't show ${name}.`);
+      if (!formats.some(format => shows.accepts[format])) throw new Error(`${viewer} can't show ${name}.`);
     }
     if (!record || ['*', '+1', '-1'].includes(record)) return;
     const entry = (await Promise.all(dbs.map(recordsOf))).flat().find(({ id }) => id === record);
@@ -163,9 +166,9 @@ async function validate() {
   if (manifest.id === templateId && process.env.GITHUB_REPOSITORY !== 'swormald/aspectarus-template') {
     errors.push('manifest.json: id is still the template’s. Generate your own with uuidgen.');
   }
-  const { db, viewer, app, references, uses = {} } = manifest;
+  const { db, viewers = {}, app, references, uses = {} } = manifest;
   if (db) await checkDb(db);
-  if (viewer) await checkViewer(viewer);
+  for (const [name, viewer] of Object.entries(viewers)) await checkViewer(name, viewer);
   if (app) {
     mustExist('app.home', app.home);
     checkPage(app.home);

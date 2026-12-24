@@ -45,7 +45,7 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         },
-        "viewer": { "description": "The viewer that shows them.", "type": "string", "minLength": 1 },
+        "viewer": { "description": "The viewer that shows them: the name of its repo and its own name, such as globe/light.", "type": "string", "pattern": "^[^/]+/[a-z0-9-]+$" },
         "app": { "description": "A whole app. Only for similarTo.", "type": "string", "minLength": 1 },
         "record": {
           "description": "A record id. * is any record in from, and the same record in to. +1 and -1 are the next and previous record in the db's order, only in to.",

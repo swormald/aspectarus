@@ -15,7 +15,7 @@ addEventListener('message', async ({ data: { code, css, ...options }, ports: [po
   try {
     document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
     const { mount } = await import(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-    const viewer = await mount(document.querySelector('#viewer'), { ...options, onSelect: id => port.postMessage({ select: id }) });
+    const viewer = await mount(document.querySelector('#viewer'), { ...options, onSelect: id => port.postMessage({ select: id }), onView: view => port.postMessage({ view }) });
     updates.forEach(changes => viewer.update(changes));
     port.onmessage = event => viewer.update(event.data);
     port.postMessage({ ready: true });
@@ -25,19 +25,26 @@ addEventListener('message', async ({ data: { code, css, ...options }, ports: [po
 }, { once: true });
 </script>`;
 
-// Fills container with the repo's viewer. data is a list of { format, url, records } from loadDb.
-export async function mountViewer(container, { manifest, url }, { data, selected, onSelect = () => {} }) {
-  if (!manifest.viewer) throw new Error(`${manifest.name} has no viewer.`);
-  const { module, stylesheet, accepts } = manifest.viewer;
+// Finds a viewer by the names of its repo and itself, such as globe/light. Its files become full addresses.
+export function viewerOf(repos, path) {
+  const [repo, viewer] = path.split('/');
+  const found = repos[repo]?.manifest.viewers?.[viewer];
+  if (!found) throw new Error(`There is no viewer ${path}.`);
+  const address = file => file && new URL(file, repos[repo].url).href;
+  return { ...found, module: address(found.module), stylesheet: address(found.stylesheet), preview: address(found.preview) };
+}
+
+// Fills container with a viewer from viewerOf. data is a list of { format, url, records } from loadDb.
+export async function mountViewer(container, { name, module, stylesheet, accepts }, { data, selected, view, onSelect, onView }) {
   const accepted = list => list.filter(({ format }) => Object.hasOwn(accepts, format));
-  if (!accepted(data).length) throw new Error(`${manifest.name} can't show ${data.map(({ format }) => format).join(', ')}.`);
+  if (!accepted(data).length) throw new Error(`${name} can't show ${data.map(({ format }) => format).join(', ')}.`);
   const [code, css] = await Promise.all([
-    load(new URL(module, url), 'text'),
-    stylesheet ? load(new URL(stylesheet, url), 'text') : '',
+    load(module, 'text'),
+    stylesheet ? load(stylesheet, 'text') : '',
   ]);
 
   const frame = document.createElement('iframe');
-  frame.title = manifest.name;
+  frame.title = name;
   frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
   frame.style.cssText = 'display: block; width: 100%; height: 100%; border: 0;';
   frame.srcdoc = frameHtml;
@@ -49,11 +56,12 @@ export async function mountViewer(container, { manifest, url }, { data, selected
   await new Promise((resolve, reject) => {
     port.onmessage = ({ data: message }) => {
       if (message.ready) resolve();
-      else if (message.error) reject(new Error(`${manifest.name}: ${message.error}`));
+      else if (message.error) reject(new Error(`${name}: ${message.error}`));
       else if ('select' in message) onSelect(message.select);
+      else if ('view' in message) onView(message.view);
     };
     // The frame's origin is opaque, so it can't be named here.
-    frame.contentWindow.postMessage({ code, css, url: new URL(module, url).href, data: accepted(data), selected }, '*', [port2]);
+    frame.contentWindow.postMessage({ code, css, url: module, data: accepted(data), selected, view }, '*', [port2]);
   }).catch(error => {
     frame.remove();
     throw error;

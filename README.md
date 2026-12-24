@@ -33,7 +33,7 @@ aspectarus-<kind>-<name>/
 ├── references.json
 ├── .github/workflows/publish.yml
 ├── db/       records.json, schemas/
-├── viewer/   viewer.js, style.css, icon.svg, index.html
+├── viewer/   viewer.js, style.css, preview.jpg, icon.svg, index.html
 └── app/      index.html, app.js, style.css
 ```
 
@@ -62,11 +62,14 @@ The name is only for people. The software reads the manifest.
     "records": "db/records.json",
     "provides": { "alice.soil-samples.v1": "db/schemas/soil-samples.v1.schema.json" }
   },
-  "viewer": {
-    "module": "viewer/viewer.js",
-    "stylesheet": "viewer/style.css",
-    "icon": "viewer/icon.svg",
-    "accepts": { "alice.soil-samples.v1": "db/schemas/soil-samples.v1.schema.json" }
+  "viewers": {
+    "bars": {
+      "name": "Bars",
+      "preview": "viewer/preview.jpg",
+      "module": "viewer/viewer.js",
+      "stylesheet": "viewer/style.css",
+      "accepts": { "alice.soil-samples.v1": "db/schemas/soil-samples.v1.schema.json" }
+    }
   },
   "app": { "home": "app/index.html" },
   "references": "references.json",
@@ -80,7 +83,7 @@ The name is only for people. The software reads the manifest.
 }
 ```
 
-Include `db`, `viewer`, `app` and `references` only if the repo has them. The
+Include `db`, `viewers`, `app` and `references` only if the repo has them. The
 [manifest schema](libs/aspectarus-core/schema/v1/manifest.schema.json) describes every
 field, and `$schema` gives you autocomplete in most editors. A repo in `uses` is pinned
 to one commit, so an update to it can't change your app until you move the pin.
@@ -103,17 +106,27 @@ relative to `records.json`.
 `viewer.js` is one self-contained ES module:
 
 ```js
-export function mount(container, { url, data, selected, onSelect }) {
+export function mount(container, { url, data, selected, view, onSelect, onView }) {
   // url:      the address of viewer.js. Use it to load other files in viewer/.
   // data:     [{ format, url, records }], one for each format. File links are relative to url.
   // selected: the id of the record to mark at the start, if there is one.
+  // view:     where to start, if there is a place to return to.
   // onSelect: call it with an id when the user picks a record.
+  // onView:   call it with { zoom, ... } when the view moves, and once before mount returns. Leave it out
+  //           if the viewer doesn't zoom.
   return {
     // Gets only the fields that changed. Move to the selected record; null clears the selection.
-    update({ data, selected }) {},
+    update({ data, selected, view }) {},
   };
 }
 ```
+
+`zoom` goes from 0, all the way out, to 1, all the way in. A view can have more fields. Viewers that use
+the same ones can take over from each other at the same place: maps use `lat` and `lng`.
+
+A repo can have several viewers, each with its own name under `viewers`. They can share a module and
+differ only in their stylesheet. Each has a **preview**, a picture that introduces it (JPG, PNG or WebP,
+about 640 × 480, with the subject in the middle). The directory and the bubbles that lead to the viewer show it.
 
 A viewer always runs in a sandboxed frame. It can't reach the page, its cookies or its
 storage, so it's safe to open one from anybody. If it needs npm packages, bundle them into
@@ -121,20 +134,22 @@ storage, so it's safe to open one from anybody. If it needs npm packages, bundle
 
 ### Apps
 
-An app is a normal web page. The shared library loads and checks everything it uses:
+An app is a normal web page. It opens a **stage**, which shows a place, and adds its own logic around it:
 
 ```js
-import { createState, loadDb, mountViewer, openManifest, openUses }
-  from 'https://swormald.github.io/aspectarus/v1/core.js';
+import { openManifest, openStage } from 'https://swormald.github.io/aspectarus/v1/core.js';
 
-const { globe, sites } = await openUses(await openManifest(new URL('../manifest.json', document.baseURI)));
-const state = createState({ site: undefined });
-const viewer = await mountViewer(document.querySelector('#map'), globe, {
-  data: await loadDb(sites),
-  onSelect: site => state.set({ site }),
+const repo = await openManifest(new URL('../manifest.json', document.baseURI));
+const stage = await openStage(document.querySelector('#stage'), repo, {
+  place: { dbs: ['sites'], viewer: 'globe/light' },
+  onChange: ({ place, records }) => { /* update the rest of the page */ },
 });
-state.subscribe(({ site }) => viewer.update({ selected: site }));
+stage.go({ record: 'raleigh' });                   // move: give only the fields that change
+stage.filter(record => record.type === 'Clinic');  // show some of the records
 ```
+
+`sites` and `globe` are names from `uses`, `globe/light` is the viewer `light` in `globe`, and `self` is
+the repo itself. Without a `place`, the stage starts where the first link does.
 
 ### References
 
@@ -143,11 +158,11 @@ state.subscribe(({ site }) => viewer.update({ selected: site }));
 ```json
 [
   { "id": "body-to-heart", "relation": "zoomIn",
-    "from": { "dbs": ["body"], "viewer": "model", "record": "full-body", "part": "heart" },
-    "to": { "dbs": ["body"], "viewer": "model", "record": "heart-model" } },
+    "from": { "dbs": ["body"], "viewer": "model/model", "record": "full-body", "part": "heart" },
+    "to": { "dbs": ["body"], "viewer": "model/model", "record": "heart-model" } },
   { "id": "heart-to-body", "relation": "zoomOut",
-    "from": { "dbs": ["body"], "viewer": "model", "record": "heart-model" },
-    "to": { "dbs": ["body"], "viewer": "model", "record": "full-body", "part": "heart" } }
+    "from": { "dbs": ["body"], "viewer": "model/model", "record": "heart-model" },
+    "to": { "dbs": ["body"], "viewer": "model/model", "record": "full-body", "part": "heart" } }
 ]
 ```
 
@@ -157,8 +172,8 @@ state.subscribe(({ site }) => viewer.update({ selected: site }));
 | `next` | `previous` | One step, to another record or another db |
 | `similarTo` | `similarTo` | To a similar db, viewer or app |
 
-- **Names:** `body` and `model` are names from `uses` in the manifest, and `self` is the repo itself.
-  They only have meaning in this repo. The `id` in `uses` is what identifies a repo everywhere.
+- **Names:** the same as in an app. They only have meaning in this repo: the `id` in `uses` is what
+  identifies a repo everywhere.
 - **`dbs`:** list several to show them together.
 - **`record`:** an id, or `*` for any record. In `to`, `*` is the same record, and `+1` and `-1`
   are the next and previous record in the db. Leave it out to link a whole db.
@@ -166,12 +181,13 @@ state.subscribe(({ site }) => viewer.update({ selected: site }));
 - **`similarTo`:** has only `dbs`, only `viewer` or only `app`, the same one on both sides.
 
 If several links match, the closest wins: a part, then a record, then `*`, then the whole db.
-Viewers don't know about links. The app follows them:
 
-```js
-const { links, repos } = await openReferences(repo);
-const [target] = findLinks(links, 'zoomIn', { dbs: ['body'], viewer: 'model', record, part }, records);
-```
+Only the stage reads links, so apps and viewers never have to. It shows a bubble for each one:
+
+- **Zoom out** at the top, once the view is all the way out, and **zoom in** at the bottom, once it's all
+  the way in. The indicator on the right shows how far that is, and moves the view. A viewer that doesn't
+  zoom always shows both.
+- **Swap**, **previous** and **next** on the left. A swap keeps the selected record and the view.
 
 ### Publishing
 
@@ -214,7 +230,7 @@ Node 24 is required.
 | Folder | Contents |
 |---|---|
 | `app` | The page that lists and opens repos |
-| `libs/aspectarus-core` | The schemas, loader, viewer sandbox, links and state, published as `v1/core.js` |
+| `libs/aspectarus-core` | The schemas, loader, viewer sandbox and stage, published as `v1/core.js` |
 | `scripts` | The CI steps other repos use, and the script that writes `directory.json` |
 | `assets/brand` | Logos |
 

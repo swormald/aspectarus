@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://swormald.github.io/aspectarus/schema/v1/manifest.schema.json",
   "title": "Aspectarus manifest, version 1",
-  "description": "manifest.json at the root of every Aspectarus repo. A repo has any of a db, a viewer, an app and references.",
+  "description": "manifest.json at the root of every Aspectarus repo. A repo has any of a db, viewers, an app and references.",
   "type": "object",
   "required": ["schemaVersion", "id", "name"],
-  "anyOf": [{ "required": ["db"] }, { "required": ["viewer"] }, { "required": ["app"] }, { "required": ["references"] }],
+  "anyOf": [{ "required": ["db"] }, { "required": ["viewers"] }, { "required": ["app"] }, { "required": ["references"] }],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
@@ -33,22 +33,32 @@
         }
       }
     },
-    "viewer": {
-      "description": "Code that shows data. It is handed its records and never changes them.",
+    "viewers": {
+      "description": "Code that shows data, by short name. A viewer is handed its records and never changes them.",
       "type": "object",
-      "required": ["module", "accepts"],
-      "additionalProperties": false,
-      "properties": {
-        "module": {
-          "description": "One self-contained ES module that exports mount(container, { url, data, selected, onSelect }).",
-          "type": "string",
-          "pattern": "^viewer/.+\\.js$"
-        },
-        "stylesheet": { "type": "string", "pattern": "^viewer/.+\\.css$" },
-        "icon": { "type": "string", "pattern": "^viewer/.+\\.svg$" },
-        "accepts": {
-          "description": "The formats this viewer can show, and the schema of each.",
-          "$ref": "#/$defs/formats"
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z0-9-]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["name", "preview", "module", "accepts"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "description": "Human-readable name.", "type": "string", "minLength": 1 },
+          "module": {
+            "description": "One self-contained ES module that exports mount(container, { url, data, selected, view, onSelect, onView }). Viewers can share it.",
+            "type": "string",
+            "pattern": "^viewer/.+\\.js$"
+          },
+          "stylesheet": { "type": "string", "pattern": "^viewer/.+\\.css$" },
+          "preview": {
+            "description": "A picture that introduces the viewer, about 640 by 480 pixels with the subject in the middle. Pages crop it to a card or a circle.",
+            "type": "string",
+            "pattern": "^viewer/.+\\.(png|jpg|webp)$"
+          },
+          "accepts": {
+            "description": "The formats this viewer can show, and the schema of each.",
+            "$ref": "#/$defs/formats"
+          }
         }
       }
     },
@@ -68,7 +78,7 @@
     "uses": {
       "description": "Other repos that the app or the references use, each pinned to one commit. References call the repo itself self.",
       "type": "object",
-      "propertyNames": { "not": { "const": "self" } },
+      "propertyNames": { "pattern": "^[^/]+$", "not": { "const": "self" } },
       "additionalProperties": {
         "type": "object",
         "required": ["id", "revision", "manifest"],

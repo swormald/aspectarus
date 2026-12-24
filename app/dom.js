@@ -22,7 +22,7 @@ export function recordDetails(record) {
   ];
 }
 
-// Shows any records as a table. Works like a viewer, so the app can use either.
+// Shows any records as a table.
 export function recordTable(container, { records, selected, onSelect }) {
   const columns = [...new Set(records.flatMap(Object.keys))]
     .filter(key => records.every(record => typeof record[key] !== 'object')).slice(0, 8);
@@ -43,18 +43,16 @@ export function recordTable(container, { records, selected, onSelect }) {
         const text = String(record[key] ?? '');
         return element('td', {}, index ? text : element('button', { type: 'button', textContent: text || record.id }));
       }));
+      row.dataset.id = record.id;
       row.setAttribute('aria-selected', String(record.id === selected));
-      row.addEventListener('click', () => onSelect(record.id));
+      row.addEventListener('click', () => {
+        selected = record.id;
+        onSelect(record.id);
+      });
       return row;
     }));
   }
   search.addEventListener('input', render);
   render();
   container.append(element('div', { className: 'table' }, search, count, table));
-  return {
-    update(changes) {
-      ({ selected = selected } = changes);
-      render();
-    },
-  };
 }
