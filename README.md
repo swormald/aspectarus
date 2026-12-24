@@ -98,10 +98,11 @@ relative to `records.json`.
 ```js
 export function mount(container, { data, selected, onSelect }) {
   // data:     [{ format, url, records }], one for each format. File links are relative to url.
-  // selected: the id of the selected record, if there is one.
+  // selected: the id of the record to mark at the start, if there is one.
   // onSelect: call it with an id when the user picks a record.
   return {
-    update({ data, selected }) {}, // Only the fields that changed.
+    // Gets only the fields that changed. Move to the selected record; null clears the selection.
+    update({ data, selected }) {},
   };
 }
 ```
