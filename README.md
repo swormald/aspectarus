@@ -121,16 +121,23 @@ export function mount(container, { url, data, selected, view, onSelect, onView }
 }
 ```
 
-`zoom` goes from 0, all the way out, to 1, all the way in. A view can have more fields. Viewers that use
+`zoom` goes from 0, all the way out, to 1, all the way in. `marks` can name the steps in between, such as
+`['World', 'Country', 'City']`. A view can have more fields. Viewers that use
 the same ones can take over from each other at the same place: maps use `lat` and `lng`.
 
 A repo can have several viewers, each with its own name under `viewers`. They can share a module and
 differ only in their stylesheet. Each has a **preview**, a picture that introduces it (JPG, PNG or WebP,
-about 640 × 480, with the subject in the middle). The directory and the bubbles that lead to the viewer show it.
+about 640 × 480, with the subject in the middle). The directory and the callouts that lead to the viewer show it.
 
 A viewer always runs in a sandboxed frame. It can't reach the page, its cookies or its
 storage, so it's safe to open one from anybody. If it needs npm packages, bundle them into
 `viewer.js` with `npm run build` and commit the result. `viewer/index.html` is a demo.
+
+The frame has the Aspectarus **theme**: the font, and CSS variables for the look that all repos share, such
+as `--ink`, `--paper`, `--fill`, `--mark`, `--hatch` and `--canvas`.
+[theme.css](libs/aspectarus-core/theme/theme.css) explains each one. Pages, such as an app or a demo, link to
+`https://swormald.github.io/aspectarus/v1/theme.css`. In a viewer that doesn't zoom, `--inset-top`,
+`--inset-bottom` and `--inset-left` are the space that callouts take. Use them as padding.
 
 ### Apps
 
@@ -182,10 +189,10 @@ the repo itself. Without a `place`, the stage starts where the first link does.
 
 If several links match, the closest wins: a part, then a record, then `*`, then the whole db.
 
-Only the stage reads links, so apps and viewers never have to. It shows a bubble for each one:
+Only the stage reads links, so apps and viewers never have to. It shows a numbered callout for each one:
 
 - **Zoom out** at the top, once the view is all the way out, and **zoom in** at the bottom, once it's all
-  the way in. The indicator on the right shows how far that is, and moves the view. A viewer that doesn't
+  the way in. The ruler on the right shows how far that is, and moves the view. A viewer that doesn't
   zoom always shows both.
 - **Swap**, **previous** and **next** on the left. A swap keeps the selected record and the view.
 
@@ -240,3 +247,6 @@ commit. Every repo's CI uses that tag.
 ## License
 
 [GPL-3.0](LICENSE). A repo that copies this code must use the same license.
+
+The theme includes [IBM Plex Mono](https://github.com/IBM/plex), under the
+[SIL Open Font License](libs/aspectarus-core/theme/FONT-LICENSE).

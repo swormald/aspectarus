@@ -2,22 +2,31 @@
 // its storage or its cookies. The page and the frame only exchange messages.
 import { load } from './repo.js';
 
+// The look that pages and viewers share.
+export const themeUrl = new URL('theme.css', import.meta.url).href;
+
 const frameHtml = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="${themeUrl}">
 <style>html, body, #viewer { height: 100%; margin: 0; }</style>
 <div id="viewer"></div>
 <script type="module">
 addEventListener('message', async ({ data: { code, css, ...options }, ports: [port] }) => {
+  let viewer;
   const updates = [];
-  port.onmessage = event => updates.push(event.data);
+  port.onmessage = ({ data: { insets, ...changes } }) => {
+    for (const [side, size] of Object.entries(insets ?? {})) document.body.style.setProperty('--inset-' + side, size + 'px');
+    if (insets) return;
+    if (viewer) viewer.update(changes);
+    else updates.push(changes);
+  };
   try {
     document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
     const { mount } = await import(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-    const viewer = await mount(document.querySelector('#viewer'), { ...options, onSelect: id => port.postMessage({ select: id }), onView: view => port.postMessage({ view }) });
+    viewer = await mount(document.querySelector('#viewer'), { ...options, onSelect: id => port.postMessage({ select: id }), onView: view => port.postMessage({ view }) });
     updates.forEach(changes => viewer.update(changes));
-    port.onmessage = event => viewer.update(event.data);
     port.postMessage({ ready: true });
   } catch (error) {
     port.postMessage({ error: String(error?.message ?? error) });
@@ -69,6 +78,8 @@ export async function mountViewer(container, { name, module, stylesheet, accepts
 
   return {
     update: changes => port.postMessage(changes.data ? { ...changes, data: accepted(changes.data) } : changes),
+    // The space at each side that callouts cover, in pixels.
+    setInsets: insets => port.postMessage({ insets }),
     destroy() {
       port.close();
       frame.remove();

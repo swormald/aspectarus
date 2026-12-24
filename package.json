@@ -4,7 +4,7 @@
   "type": "module",
   "workspaces": ["libs/*"],
   "scripts": {
-    "build": "esbuild libs/aspectarus-core/index.js --bundle --format=esm --minify --loader:.css=text --outfile=v1/core.js",
+    "build": "esbuild libs/aspectarus-core/theme/theme.css --bundle --minify --loader:.woff2=dataurl --outfile=v1/theme.css && esbuild libs/aspectarus-core/index.js --bundle --format=esm --minify --loader:.css=text --outfile=v1/core.js",
     "directory": "node scripts/build-directory.js",
     "dev": "npm run directory && npm run build -- --servedir=.",
     "validate": "node libs/aspectarus-core/cli.js"

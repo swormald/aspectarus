@@ -20,9 +20,12 @@ function dataPage({ name, description = '', db, references }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escape(name)}</title>
+  <link rel="stylesheet" href="https://swormald.github.io/aspectarus/v1/theme.css">
   <style>
-    body { max-width: 40rem; margin: 3rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; color: #453724; background: #F6F5F0; }
-    a { color: #3D523D; }
+    html { min-height: 100%; background: var(--canvas); }
+    body { max-width: 40rem; margin: 3rem auto; padding: 1.5rem; border: 1.5px solid var(--ink); background: var(--paper); }
+    h1, h2 { font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase; }
+    a { color: inherit; text-underline-offset: 0.2em; }
   </style>
 </head>
 <body>

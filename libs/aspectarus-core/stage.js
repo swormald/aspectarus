@@ -1,7 +1,7 @@
 // Shows a place, and lets people move to the places that references.json links it to.
 import { loadDb, openUses } from './repo.js';
 import { findLinks, loadLinks, sameDbs } from './references.js';
-import { mountViewer, viewerOf } from './viewer.js';
+import { mountViewer, themeUrl, viewerOf } from './viewer.js';
 import stageCss from './stage.css';
 
 const atEnd = 0.02; // how close to an end of the zoom counts as reaching it
@@ -22,7 +22,7 @@ const template = `
     <nav class="in" aria-label="Zoom in"></nav>
     <div class="zoom" hidden>
       <button type="button" aria-label="Zoom out">^</button>
-      <div class="track" role="slider" tabindex="0" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <div class="track" role="slider" tabindex="0" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>
       <button type="button" aria-label="Zoom in">v</button>
     </div>
     <p role="status" hidden></p>
@@ -40,6 +40,9 @@ export async function openStage(container, repo, { place: start, repos: more = {
   if (!place) throw new Error(`${repo.manifest.name} has no place to start from.`);
   if (place.record === '*') place = { ...place, record: undefined };
 
+  if (![...document.querySelectorAll('link[rel=stylesheet]')].some(({ href }) => href === themeUrl)) {
+    document.head.prepend(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: themeUrl }));
+  }
   const host = document.createElement('div');
   host.style.cssText = 'position: relative; width: 100%; height: 100%;';
   const root = host.attachShadow({ mode: 'open' });
@@ -68,12 +71,29 @@ export async function openStage(container, repo, { place: start, repos: more = {
     const zoom = views[shown.place.dbs]?.zoom;
     const zooms = shown.zooms && zoom !== undefined;
     find('.zoom').hidden = !zooms;
+    stage.toggleAttribute('data-zooms', zooms);
     // A viewer without a zoom is always at both ends.
     find('.out').inert = zooms && zoom > atEnd;
     find('.in').inert = zooms && zoom < 1 - atEnd;
     if (!zooms) return;
     track.style.setProperty('--zoom', zoom);
     track.setAttribute('aria-valuenow', Math.round(zoom * 100));
+  }
+
+  // The ruler, with the names that the viewer gives to its zoom from one end to the other.
+  function showMarks() {
+    const { marks = [] } = views[shown.place.dbs] ?? {};
+    track.replaceChildren(document.createElement('u'), ...marks.map((name, index) => {
+      const mark = Object.assign(document.createElement('span'), { textContent: name });
+      mark.style.top = `${index / (marks.length - 1) * 100}%`;
+      return mark;
+    }));
+  }
+
+  // A viewer without a zoom always has callouts on it, so it's told how much room they take.
+  function showInsets() {
+    const size = (selector, side) => shown.zooms ? 0 : find(selector)[side];
+    shown.viewer.setInsets({ top: size('.out', 'offsetHeight'), bottom: size('.in', 'offsetHeight'), left: size('.swap', 'offsetWidth') });
   }
 
   function zoomTo(zoom) {
@@ -95,11 +115,10 @@ export async function openStage(container, repo, { place: start, repos: more = {
     button.type = 'button';
     button.setAttribute('aria-label', `${label} ${[name, detail].filter(Boolean).join(', ')}`);
     const text = document.createElement('span');
-    text.append(name);
+    text.append(Object.assign(document.createElement('strong'), { textContent: name }));
     if (detail) text.append(Object.assign(document.createElement('small'), { textContent: detail }));
     const picture = document.createElement('b');
-    picture.append(sign ? Object.assign(document.createElement('i'), { textContent: sign })
-      : Object.assign(new Image(), { alt: '', src: viewerOf(repos, target.viewer ?? place.viewer).preview }));
+    picture.append(sign ?? Object.assign(new Image(), { alt: '', src: viewerOf(repos, target.viewer ?? place.viewer).preview }));
     button.append(picture, text);
     button.addEventListener('click', () => go(target));
     return button;
@@ -112,8 +131,13 @@ export async function openStage(container, repo, { place: start, repos: more = {
       // A repo's apps are pages of their own, so the stage can't swap to one.
       bubbles[look.area].push(...targets.filter(({ app }) => !app).map(target => bubble(look, target)));
     }
+    Object.values(bubbles).flat().forEach((button, index) => {
+      button.append(Object.assign(document.createElement('i'), { textContent: index + 1, ariaHidden: 'true' }));
+    });
     for (const [area, buttons] of Object.entries(bubbles)) find(`.${area}`).replaceChildren(...buttons);
+    showMarks();
     showZoom();
+    showInsets();
   }
 
   async function open(next, current) {
