@@ -70,8 +70,8 @@ nav span {
   position: absolute;
   width: max-content;
   max-width: 13rem;
-  padding: 0.1rem 0.35rem 0.25rem;
-  border-bottom: 1px solid var(--ink);
+  padding: 0.2rem 0.45rem 0.25rem;
+  border: 2px solid var(--mark);
   background: #FFF;
   opacity: 0;
   pointer-events: none;
@@ -80,13 +80,13 @@ nav span {
 nav button:is(:hover, :focus-visible) span { opacity: 1; }
 nav span::before { position: absolute; content: ''; }
 :is(.out, .in) span { left: 50%; translate: -50%; text-align: center; }
-:is(.out, .in) span::before { left: 50%; height: 1rem; border-left: 1px solid var(--ink); }
-.out span { top: calc(100% + 1.5rem); border-top: 1px solid var(--ink); border-bottom: 0; }
+:is(.out, .in) span::before { left: 50%; height: 1rem; margin-left: -1px; border-left: 2px solid var(--mark); }
+.out span { top: calc(100% + 1.5rem); }
 .out span::before { bottom: 100%; }
 .in span { bottom: calc(100% + 1.5rem); }
 .in span::before { top: 100%; }
 .swap span { left: calc(100% + 1.75rem); }
-.swap span::before { right: 100%; bottom: -1px; width: 1.25rem; border-top: 1px solid var(--ink); }
+.swap span::before { top: calc(50% - 1px); right: 100%; width: 1.25rem; border-top: 2px solid var(--mark); }
 nav strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; text-transform: uppercase; }
 nav small { display: block; font-size: 0.7rem; }
 
