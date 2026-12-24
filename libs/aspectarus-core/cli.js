@@ -12,6 +12,16 @@ const errors = [];
 const isUrl = path => /^https?:/.test(path);
 const readFile = path => JSON.parse(readFileSync(join(root, path), 'utf8'));
 
+// GitHub limits requests from shared CI runners, so wait and retry before failing a valid repo.
+const fetchOnce = globalThis.fetch;
+globalThis.fetch = async (url, options) => {
+  for (let wait = 2000; ; wait *= 2) {
+    const response = await fetchOnce(url, options);
+    if ((response.status !== 429 && response.status < 500) || wait > 16000) return response;
+    await new Promise(done => setTimeout(done, wait));
+  }
+};
+
 function attempt(label, run) {
   try {
     return run();
