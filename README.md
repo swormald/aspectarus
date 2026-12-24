@@ -29,6 +29,7 @@ A repo has any of three components, each in its own folder:
 aspectarus-<kind>-<name>/
 ├── manifest.json
 ├── README.md
+├── LICENSE
 ├── .github/workflows/publish.yml
 ├── db/       records.json, schemas/
 ├── viewer/   viewer.js, style.css, icon.svg, index.html
@@ -40,6 +41,9 @@ aspectarus-<kind>-<name>/
 | `db/` | Holds data, up to 200 MB. No code. | Nothing |
 | `viewer/` | Shows data. Never loads or changes records itself. | The formats it accepts |
 | `app/` | Combines viewers with logic that changes state | Any db or viewer, in the repo or in `uses` |
+
+A repo that copies files from another Aspectarus repo keeps that repo's license: GPL-3.0 for
+this repo, the template, viewers and apps, and CC BY-SA 4.0 for dbs.
 
 Name the repo after its main job: `aspectarus-db-…`, `aspectarus-viewer-…` or `aspectarus-app-…`.
 The name is only for people. The software reads the manifest.
@@ -174,3 +178,7 @@ Node 24 is required.
 
 After a change to `libs/`, `scripts/` or `publish.yml`, move the `v1` tag to the new
 commit. Every repo's CI uses that tag.
+
+## License
+
+[GPL-3.0](LICENSE). A repo that copies this code must use the same license.
