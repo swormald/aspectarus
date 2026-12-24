@@ -1,6 +1,6 @@
 // Lists every public GitHub repo with the aspectarus-repo topic and a valid manifest in directory.json.
 import { readFile, writeFile } from 'node:fs/promises';
-import { manifestErrors } from '@aspectarus/core';
+import { manifestErrors } from '../libs/aspectarus-core/repo.js';
 
 const headers = { accept: 'application/vnd.github+json' };
 if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
