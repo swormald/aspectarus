@@ -68,7 +68,6 @@ export async function openStage(container, repo, { place: start, repos: more = {
     const zoom = views[shown.place.dbs]?.zoom;
     const zooms = shown.zooms && zoom !== undefined;
     find('.zoom').hidden = !zooms;
-    stage.toggleAttribute('data-zooms', zooms);
     // A viewer without a zoom is always at both ends.
     find('.out').inert = zooms && zoom > atEnd;
     find('.in').inert = zooms && zoom < 1 - atEnd;
@@ -99,7 +98,8 @@ export async function openStage(container, repo, { place: start, repos: more = {
     text.append(name);
     if (detail) text.append(Object.assign(document.createElement('small'), { textContent: detail }));
     const picture = document.createElement('b');
-    picture.append(sign ?? Object.assign(new Image(), { alt: '', src: viewerOf(repos, target.viewer ?? place.viewer).preview }));
+    picture.append(sign ? Object.assign(document.createElement('i'), { textContent: sign })
+      : Object.assign(new Image(), { alt: '', src: viewerOf(repos, target.viewer ?? place.viewer).preview }));
     button.append(picture, text);
     button.addEventListener('click', () => go(target));
     return button;
