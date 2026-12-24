@@ -19,7 +19,17 @@ input, button, select { font: inherit; color: var(--ink); background: #FFF; bord
 button { cursor: pointer; }
 h1, h2 { line-height: 1.2; overflow-wrap: anywhere; }
 
-header { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; color: var(--forest); background: var(--paper); border-bottom: 1px solid var(--forest); }
+header { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; color: var(--forest); background: var(--paper); border-bottom: 1px solid var(--forest); }
+/* A hatched shadow over the page below. */
+header::after {
+  position: absolute;
+  inset: calc(100% + 1px) 0 auto;
+  height: 12px;
+  content: '';
+  background: linear-gradient(135deg, #212E21 0 10%, transparent 10% 50%, #212E21 50% 60%, transparent 60%) 0 0 / 6px 6px;
+  mask-image: linear-gradient(#000, transparent);
+  pointer-events: none;
+}
 header .home { display: grid; }
 h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.15rem; }
 #actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 1rem; font-size: 0.875rem; }
