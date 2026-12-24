@@ -1,16 +1,12 @@
 name: Validate Aspectarus repo
-description: Checks manifest.json, the data against its format schemas, and a project's pinned references.
-inputs:
-  path:
-    description: Folder that contains manifest.json
-    default: .
+description: Checks every manifest.json, the data against its format schemas, and pinned references.
 runs:
   using: composite
   steps:
     - shell: bash
       run: |
         npm ci --prefix "$ACTION_ROOT" --workspace @aspectarus/core --omit=dev --ignore-scripts --no-audit --no-fund --silent
-        node "$ACTION_ROOT/libs/aspectarus-core/cli.js" "$REPO_PATH"
+        test -f manifest.json || { echo "::error::There is no manifest.json at the root of the repo."; exit 1; }
+        git ls-files manifest.json '*/manifest.json' | xargs -n1 dirname | xargs -n1 node "$ACTION_ROOT/libs/aspectarus-core/cli.js"
       env:
         ACTION_ROOT: ${{ github.action_path }}/..
-        REPO_PATH: ${{ inputs.path }}

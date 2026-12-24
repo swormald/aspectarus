@@ -1,0 +1,41 @@
+# Validates an Aspectarus repo and publishes it to GitHub Pages. Other repos call it:
+#   jobs:
+#     publish:
+#       uses: swormald/aspectarus/.github/workflows/publish.yml@v1
+name: Publish an Aspectarus repo
+on:
+  workflow_call:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: swormald/aspectarus/validate@v1
+      # A repo with a package-lock.json builds to dist/. Any other repo is published as it is, with site/ on top.
+      - run: |
+          if test -f package-lock.json; then
+            npm ci
+            npm run build
+            mv dist _site
+          else
+            mkdir _site
+            git archive HEAD | tar -x -C _site
+            rm -rf _site/.github _site/site
+            cp -R site/. _site/
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: pages
