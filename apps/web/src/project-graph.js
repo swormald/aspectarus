@@ -1,4 +1,4 @@
-import { projectRefs, webUrl } from '@aspectarus/core';
+import { linkRefs, webUrl } from '@aspectarus/core';
 import { appLink } from './project.js';
 import { createProjectTransitions } from './project-transitions.js';
 import { showRepo } from './repo-browser.js';
@@ -6,8 +6,8 @@ import { showRepo } from './repo-browser.js';
 export function openCollection(config, title, base, page) {
   const content = showRepo(title);
   for (const [label, refs] of [
-    ['Projects', projectRefs(config.projects, base)],
-    ['Sub-projects', projectRefs(config.subprojects, base)],
+    ['Projects', linkRefs(config.projects, base)],
+    ['Sub-projects', linkRefs(config.subprojects, base)],
   ]) {
     if (!refs.length) continue;
     const heading = document.createElement('h2');
@@ -23,7 +23,7 @@ function fillLinks(list, refs, page) {
   for (const ref of refs) {
     const row = document.createElement('li');
     const link = document.createElement('a');
-    link.href = appLink(page, ref.url, ref.id);
+    link.href = appLink(page, ref.url, ref.repoType === 'project' ? ref.id : undefined);
     link.textContent = ref.name;
     row.append(link);
     list.append(row);
@@ -33,9 +33,10 @@ function fillLinks(list, refs, page) {
 export function addProjectNavigation(config, base, page) {
   const panel = document.querySelector('.site-panel');
   const groups = [
-    ['Sub-projects', projectRefs(config.subprojects, base)],
-    ['Parent projects', projectRefs(config.parents, base)],
-    ['Related projects', projectRefs(config.projectLinks, base)],
+    ['Sub-projects', linkRefs(config.subprojects, base)],
+    ['Parent projects', linkRefs(config.parents, base)],
+    ['Related projects', linkRefs(config.projectLinks, base)],
+    ['Databases', linkRefs(config.databases, base, 'db-shard')],
   ].filter(([, refs]) => refs.length).map(([title, refs]) => {
     const group = document.createElement('nav');
     group.className = 'project-links';
@@ -44,11 +45,12 @@ export function addProjectNavigation(config, base, page) {
     label.textContent = title;
     const list = document.createElement('ul');
     group.append(label, list);
-    panel.querySelector('.site-card').append(group);
+    if (title === 'Databases') panel.querySelector('.panel-header').after(group);
+    else panel.querySelector('.site-card').append(group);
     return { title, group, list, refs };
   });
 
-  const transitions = groups.some(({ title }) => title !== 'Related projects')
+  const transitions = groups.some(({ title }) => ['Sub-projects', 'Parent projects'].includes(title))
     ? createProjectTransitions(document.querySelector('.map-stage'), ref => appLink(page, ref.url, ref.id))
     : undefined;
 

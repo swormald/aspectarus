@@ -75,7 +75,8 @@ A db's `snapshot` is a `.json` array or a `.jsonl` file. `records` is a folder w
 ### Projects
 
 `project/project.json` has `schemaVersion: 2` and a `kind`: `scene` (one viewer, one model
-and named `shards`) or `collection` (a list of projects). Every repo it loads is pinned:
+and named `shards`) or `collection` (a list of projects). A scene
+can also link to `subprojects`, `parents`, `projectLinks` and `databases`. Every repo it loads is pinned:
 
 ```json
 {
@@ -135,7 +136,7 @@ Node 20 or newer is required.
 | `scripts/validate`, `.github/workflows/publish.yml` | The check and the publish workflow other repos call |
 | `assets/brand` | Logos |
 
-`apps/web/lock.json` pins the home project, the demos and the two viewers the app
+`apps/web/lock.json` pins the home project, the demos and the four viewers the app
 includes. `npm run dev` and `npm run build` download the viewer source from those pins
 into `src/viewers/`. To release a change in another repo, push it, move the pin in the
 project that uses it, then move the project's or viewer's pin in `lock.json`.

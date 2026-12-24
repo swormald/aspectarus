@@ -1,5 +1,5 @@
 {
-  "home": "https://raw.githubusercontent.com/swormald/aspectarus-project-longevity-map/cb6de2788aff3edab768e45b044537ab6ea16168/manifest.json",
+  "home": "https://raw.githubusercontent.com/swormald/aspectarus-project-longevity-map/3555d308a16dffc1ac7c8cef3f6f0834de8358da/manifest.json",
   "bodyDemo": "https://raw.githubusercontent.com/swormald/aspectarus-project-demo/8aa718992574d02260df2e00e02e4a4d14b30e9d/body/manifest.json",
   "earth": "https://raw.githubusercontent.com/swormald/aspectarus-3d-earth/89897b14b0d9d5b3fbbff34ec6f61bf749954e13/manifest.json",
   "demoSites": "https://raw.githubusercontent.com/swormald/aspectarus-db-longevity-research-sites/9017a7884adc5c19ecab68d6c5526eff79902849/manifest.json",
@@ -15,6 +15,18 @@
       "repoType": "viewer-3d",
       "revision": "c947f9390552c1ca33017d103292515ad89d90a3",
       "manifest": "https://raw.githubusercontent.com/swormald/aspectarus-viewer-3d-model/c947f9390552c1ca33017d103292515ad89d90a3/manifest.json"
+    },
+    "gallery": {
+      "id": "8d0786e4-7850-48a2-ba80-1050298f9444",
+      "repoType": "viewer-document",
+      "revision": "9cede958b6d3dff0fe41a857212dd910df5b9d31",
+      "manifest": "https://raw.githubusercontent.com/swormald/aspectarus-viewer-pdf-db/9cede958b6d3dff0fe41a857212dd910df5b9d31/manifest.json"
+    },
+    "paper": {
+      "id": "bb4745cb-302f-5127-82ed-64536db6eb02",
+      "repoType": "viewer-document",
+      "revision": "3894a32a9e0caac8f08d7b479dbe6df50f34b7d8",
+      "manifest": "https://raw.githubusercontent.com/swormald/aspectarus-viewer-pdf/3894a32a9e0caac8f08d7b479dbe6df50f34b7d8/manifest.json"
     }
   }
 }

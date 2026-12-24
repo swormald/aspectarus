@@ -68,15 +68,15 @@ export function namedRefs(object, label) {
   return Object.entries(object);
 }
 
-export function projectRefs(references = [], base) {
-  if (!Array.isArray(references)) throw new Error('Expected a list of project references.');
+export function linkRefs(references = [], base, type = 'project') {
+  if (!Array.isArray(references)) throw new Error(`Expected a list of ${type} references.`);
   return references.map(ref => {
-    if (!ref || ref.repoType !== 'project' || !uuid.test(ref.id) || typeof ref.name !== 'string') {
-      throw new Error('Invalid project reference.');
+    if (!ref || ref.repoType !== type || !uuid.test(ref.id) || typeof ref.name !== 'string') {
+      throw new Error(`Invalid ${type} reference.`);
     }
     const url = webUrl(ref.manifest, base);
     if (ref.revision !== undefined && (!sha.test(ref.revision) || !url.pathname.includes(`/${ref.revision}/`))) {
-      throw new Error('Invalid project revision pin.');
+      throw new Error(`Invalid ${type} revision pin.`);
     }
     return { ...ref, url };
   });
