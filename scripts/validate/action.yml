@@ -9,4 +9,4 @@ runs:
         test -f manifest.json || { echo "::error::There is no manifest.json at the root of the repo."; exit 1; }
         git ls-files manifest.json '*/manifest.json' | xargs -n1 dirname | xargs -n1 node "$ACTION_ROOT/libs/aspectarus-core/cli.js"
       env:
-        ACTION_ROOT: ${{ github.action_path }}/..
+        ACTION_ROOT: ${{ github.action_path }}/../..

@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - uses: swormald/aspectarus/validate@v1
+      - uses: swormald/aspectarus/scripts/validate@v1
       # A repo with a package-lock.json builds to dist/. Any other repo is published as it is, with site/ on top.
       - run: |
           if test -f package-lock.json; then

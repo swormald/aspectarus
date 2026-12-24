@@ -119,7 +119,7 @@ jobs:
     uses: swormald/aspectarus/.github/workflows/publish.yml@v1
 ```
 
-To only validate, add `- uses: swormald/aspectarus/validate@v1` after `actions/checkout`.
+To only validate, add `- uses: swormald/aspectarus/scripts/validate@v1` after `actions/checkout`.
 
 ## Develop this app
 
@@ -136,7 +136,7 @@ Node 20 or newer is required.
 |---|---|
 | `apps/web` | The app |
 | `libs/aspectarus-core` | The manifest schema, validator and loader, shared by the app and CI |
-| `validate`, `.github/workflows/publish.yml` | The check and the publish workflow other repos call |
+| `scripts/validate`, `.github/workflows/publish.yml` | The check and the publish workflow other repos call |
 | `assets/brand` | Logos |
 
 `apps/web/lock.json` pins the home project, the demos and the four viewers the app
@@ -147,7 +147,7 @@ project that uses it, then move the project's or viewer's pin in `lock.json`.
 The app always runs its own copy of a viewer, so a project keeps working when the app
 moves to a newer version of that viewer.
 
-When you change `libs/aspectarus-core`, `validate` or `publish.yml`, move the `v1` tag
+When you change `libs/aspectarus-core`, `scripts/validate` or `publish.yml`, move the `v1` tag
 to the new commit. Every repo's CI uses that tag.
 
 ### Linking a model to stats

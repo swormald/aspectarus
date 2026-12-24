@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Validates an Aspectarus repo: node cli.js [folder]. Run in CI by validate/action.yml.
+// Validates an Aspectarus repo: node cli.js [folder]. Run in CI by scripts/validate/action.yml.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { dependency, manifestErrors, sha } from './index.js';
