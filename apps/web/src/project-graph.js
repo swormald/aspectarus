@@ -30,7 +30,7 @@ function fillLinks(list, refs, page) {
   }
 }
 
-export function addProjectNavigation(config, selected, base, page) {
+export function addProjectNavigation(config, base, page) {
   const panel = document.querySelector('.site-panel');
   const groups = [
     ['Sub-projects', projectRefs(config.subprojects, base)],
@@ -57,9 +57,7 @@ export function addProjectNavigation(config, selected, base, page) {
     for (const { title, group, list, refs } of groups) {
       const visible = refs.filter(({ from }) => {
         if (!from) return true;
-        if (from.model && from.model !== selected) return false;
         if (from.partId) return from.partId === partId;
-        if (from.model) return true;
         if (from.shard) return records.some(record => record.shard === from.shard
           && (!from.recordId || record.recordId === from.recordId));
         return false;

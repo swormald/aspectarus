@@ -90,7 +90,7 @@ function showReferences(container, sources) {
   }
 }
 
-export function createSitePanel(sites, onSelect, lookupInstitution) {
+export function createSitePanel(sites, onSelect) {
   const setPanelExpanded = bindDetailsDrawer();
   const details = {
     name: document.querySelector('#site-name'),
@@ -116,7 +116,6 @@ export function createSitePanel(sites, onSelect, lookupInstitution) {
     id => onSelect(sitesById.get(id)),
   );
 
-  let selectionVersion = 0;
   return function showSite(site, expand) {
     if (expand) setPanelExpanded(true);
     selectEntry(site.id);
@@ -130,14 +129,8 @@ export function createSitePanel(sites, onSelect, lookupInstitution) {
     details.websiteDomain.textContent = new URL(site.website).hostname.replace(/^www\./, '');
     details.website.setAttribute('aria-label', `Visit ${site.name} website (opens in a new tab)`);
     showReferences(details.references, site.sources);
-    const version = ++selectionVersion;
-    details.institutionRow.hidden = true;
-    if (expand) {
-      lookupInstitution(site.id).then(institution => {
-        if (version !== selectionVersion || !institution || institution.name === site.name) return;
-        details.institution.textContent = institution.name;
-        details.institutionRow.hidden = false;
-      }).catch(error => console.warn('Institution details are unavailable', error));
-    }
+    const { institutionName } = site;
+    details.institution.textContent = institutionName ?? '';
+    details.institutionRow.hidden = !institutionName || institutionName === site.name;
   };
 }

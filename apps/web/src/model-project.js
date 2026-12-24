@@ -1,14 +1,14 @@
-import { dependency, hasFormat, readJson, webUrl } from '@aspectarus/core';
-import { requireRecords } from '@aspectarus/db';
+import { readJson, uuid, webUrl } from '@aspectarus/core';
+import { loadSnapshot } from './data.js';
+import { loadScene } from './project.js';
 import { showRepo } from './repo-browser.js';
-import { mountModel } from './model-renderer.js';
+import { mountModel } from './viewers/model/model-viewer.js';
 import { bindDetailsDrawer, createEntryList } from './site-panel/index.js';
 
-const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
-const statsType = 'aspectarus.part-stats.v1';
+const partsFormat = 'aspectarus.glb-parts.v1';
 
 export async function loadModelParts({ entry, url }) {
-  if (!hasFormat([entry.format], 'aspectarus.glb-parts.v1')) throw new Error('Expected an indexed GLB model.');
+  if (entry.format !== partsFormat) throw new Error('Expected an indexed GLB model.');
   const parts = await readJson(webUrl(entry.entrypoints.parts, url));
   const nodes = new Set();
   const ids = new Set();
@@ -28,64 +28,33 @@ export async function loadModelParts({ entry, url }) {
   return { parts, modelUrl: webUrl(entry.entrypoints.model, url), attribution };
 }
 
-export async function loadPartStats(sources, viewer) {
+export async function loadPartStats(shard, viewer) {
   const stats = new Map();
-  const snapshots = await Promise.all(sources.map(({ entry, url }) => {
-    if (!hasFormat(entry.provides, statsType)) throw new Error('This shard does not provide part stats.');
-    return readJson(webUrl(entry.entrypoints.snapshot, url));
-  }));
-  await Promise.all(snapshots.map((snapshot, index) => requireRecords(snapshot, sources[index], viewer)));
-  for (const snapshot of snapshots) {
-    if (!Array.isArray(snapshot)) throw new Error('Invalid part stats snapshot.');
-    for (const record of snapshot) {
-      if (!record || !uuid.test(record.partId) || typeof record.label !== 'string' || stats.has(record.partId)
-        || !Array.isArray(record.metrics) || record.metrics.some(metric => !metric
-          || typeof metric.label !== 'string' || !Number.isFinite(metric.value)
-          || (metric.unit !== undefined && typeof metric.unit !== 'string'))) {
-        throw new Error('Invalid or duplicate part stats record.');
-      }
-      stats.set(record.partId, record);
-    }
+  for (const record of await loadSnapshot(shard, viewer)) {
+    if (stats.has(record.partId)) throw new Error(`Duplicate stats for part ${record.partId}`);
+    stats.set(record.partId, record);
   }
   return stats;
 }
 
-export async function loadModelProject(config, url, supportedViewer) {
-  if (config.viewer?.id !== supportedViewer.id || !supportedViewer.revisions.includes(config.viewer.revision)) {
-    throw new Error('This model viewer revision is not registered.');
-  }
-  if (!Array.isArray(config.shards) || (!config.shards.length && config.schemaVersion !== 2)) {
-    throw new Error('Missing model stats shard.');
-  }
-  const [object, viewer, ...shards] = await Promise.all([
-    dependency(config.object, url, 'object-3d'),
-    dependency(config.viewer, url, 'viewer-3d'),
-    ...config.shards.map(ref => dependency(ref, url, 'db-shard')),
-  ]);
-  if (!hasFormat(viewer.entry.accepts, statsType)) throw new Error('The viewer does not accept part stats.');
+export async function loadModelProject(config, url) {
+  const { viewer, model, shards } = await loadScene(config, url, 'model');
   const [geometry, ...datasets] = await Promise.all([
-    loadModelParts(object),
-    ...shards.map(shard => loadPartStats([shard], viewer)),
+    loadModelParts(model),
+    ...shards.map(shard => loadPartStats(shard, viewer)),
   ]);
   const ids = new Set(geometry.parts.map(part => part.id));
   const stats = new Map();
   const projectSources = new Map();
   for (const [index, dataset] of datasets.entries()) {
     for (const [id, record] of dataset) {
-      if (!ids.has(id)) {
-        if (config.schemaVersion !== 2) throw new Error(`Stats refer to an unknown model part: ${id}`);
-        continue;
-      }
-      const shard = config.shardKeys?.[index];
-      if (shard) {
-        if (!projectSources.has(id)) projectSources.set(id, []);
-        projectSources.get(id).push({ shard, recordId: record.id || record.partId });
-      }
+      if (!ids.has(id)) continue;
+      projectSources.set(id, [...(projectSources.get(id) || []), { shard: shards[index].key, recordId: record.id || id }]);
       const prior = stats.get(id);
       stats.set(id, prior ? { ...prior, metrics: [...prior.metrics, ...record.metrics] } : record);
     }
   }
-  return { ...geometry, stats, projectSources, viewerSource: viewer };
+  return { ...geometry, stats, projectSources, viewer };
 }
 
 export async function showModel({ parts, modelUrl, stats = new Map(), attribution, projectSources }, title, onPartSelect) {

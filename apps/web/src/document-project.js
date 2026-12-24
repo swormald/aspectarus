@@ -1,9 +1,26 @@
 import { showViewerHeader } from './viewer-header.js';
 import { createProjectTransitions } from './project-transitions.js';
-import { dependency, hasFormat, readJson, webUrl } from '@aspectarus/core';
-import { loadEarth, requireRecords } from '@aspectarus/db';
+import { dependency, readJson, uuid, webUrl } from '@aspectarus/core';
+import { loadEarth, loadSnapshot, requireRecords, requireViewer } from './data.js';
 
-const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+// The viewer that shows an organization's papers, and the one that shows a single paper.
+const documentViewers = {
+  gallery: async () => (await import('./viewers/gallery/viewer.js')).renderPublicationGallery,
+  paper: async () => (await import('./viewers/paper/viewer.js')).renderPublication,
+};
+const documentStyles = {
+  gallery: () => import('./viewers/gallery/style.css'),
+  paper: () => import('./viewers/paper/style.css'),
+};
+
+async function documentViewer(ref, base, format, name) {
+  requireViewer(ref, name);
+  const [viewer, render] = await Promise.all([
+    dependency(ref, base, 'viewer-document'), documentViewers[name](), documentStyles[name](),
+  ]);
+  if (!viewer.entry.accepts?.includes(format)) throw new Error('This document viewer does not accept the paper database format.');
+  return { render, viewer };
+}
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -21,22 +38,19 @@ function sourceLink(label, url) {
 }
 
 export async function openDocumentProject(config, base, page, {
-  title, projectUrl, latestProjectUrl, showGlobe, globe, documentViewer,
+  title, projectUrl, latestProjectUrl, showGlobe,
 }) {
   const [{ entry: org, url: orgUrl }, { entry: papers, url: paperUrl }] = await Promise.all([
     dependency(config.shards.organizations, base, 'db-shard'),
     dependency(config.shards.publications, base, 'db-shard'),
   ]);
-  if (!hasFormat(org.provides, config.formats.organizations)
-    || !hasFormat(papers.provides, config.formats.publications)) {
+  if (!org.provides?.includes(config.formats.organizations)
+    || !papers.provides?.includes(config.formats.publications)) {
     throw new Error('Unsupported document project data format.');
   }
-  const sites = await readJson(webUrl(org.entrypoints.snapshot, orgUrl));
-  await requireRecords(sites, { entry: org, url: orgUrl });
+  const sites = await loadSnapshot({ entry: org, url: orgUrl });
   const sitesById = new Map(sites.map(site => [site.id, site]));
-  if (!sites.length || sitesById.size !== sites.length || sites.some(site => !uuid.test(site.id))) {
-    throw new Error('Invalid research site index.');
-  }
+  if (!sites.length || sitesById.size !== sites.length) throw new Error('Invalid research site index.');
   const byOrganization = webUrl(papers.entrypoints.byOrganization, paperUrl);
   const records = webUrl(papers.entrypoints.records, paperUrl);
   const panel = document.querySelector('.site-panel');
@@ -184,16 +198,14 @@ export async function openDocumentProject(config, base, page, {
   if (scope === 'world') {
     onSelect.setZoomReader = read => transitions.setZoomReader(direction => read(direction)
       * (direction === 'down' ? 0.75 : 1));
-    if (config.viewers.world?.id !== globe.id || !globe.revisions.includes(config.viewers.world.revision)) {
-      throw new Error('Unsupported globe viewer revision.');
-    }
+    requireViewer(config.viewers.world, 'globe');
     const [model, viewer] = await Promise.all([
       dependency(config.model, base, 'object-3d'),
       dependency(config.viewers.world, base, 'viewer-3d'),
     ]);
     showViewerHeader({ projectTitle: title, projectUrl, latestProjectUrl, viewer });
     const earth = { ...await loadEarth(model), initialCamera: config.initialCamera };
-    showGlobe({ ...earth, sites, sitesById, lookupInstitution: async () => undefined }, title, onSelect);
+    showGlobe({ ...earth, sites, sitesById }, title, onSelect);
     if (sitesById.has(requestedOrg)) {
       document.querySelector(`#site-entries button[data-site-id="${requestedOrg}"]`)?.click();
     }

@@ -45,8 +45,8 @@
       "additionalProperties": { "type": "string", "minLength": 1 }
     },
     "format": {
-      "description": "3D objects only: how the model file is organised. glb-parts-v1 is the old name of aspectarus.glb-parts.v1.",
-      "anyOf": [{ "$ref": "#/$defs/formatId" }, { "const": "glb-parts-v1" }]
+      "description": "3D objects only: how the model file is organised.",
+      "$ref": "#/$defs/formatId"
     }
   },
   "$defs": {

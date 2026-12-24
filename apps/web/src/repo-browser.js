@@ -8,7 +8,7 @@ export function showRepo(title) {
   return document.querySelector('#repo-content');
 }
 
-export function showTable({ sites, lookupInstitution }, title, globeUrl) {
+export function showTable({ sites }, title, globeUrl) {
   const content = showRepo(title);
   const link = document.createElement('a');
   link.href = globeUrl;
@@ -30,21 +30,13 @@ export function showTable({ sites, lookupInstitution }, title, globeUrl) {
     headers.append(cell);
   }
   const body = table.createTBody();
-  let selection = 0;
   const rows = sites.map(site => {
     const row = body.insertRow();
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = site.name;
-    button.addEventListener('click', async () => {
-      const active = ++selection;
-      detail.textContent = site.name;
-      try {
-        const institution = await lookupInstitution(site.id);
-        if (selection === active) detail.textContent = `${site.name} · ${institution.name} · ${site.id}`;
-      } catch {
-        if (selection === active) detail.textContent = `${site.name} · ${site.id} · Institution unavailable`;
-      }
+    button.addEventListener('click', () => {
+      detail.textContent = [site.name, site.institutionName, site.id].filter(Boolean).join(' · ');
     });
     row.insertCell().append(button);
     for (const key of ['location', 'type', 'focus']) row.insertCell().textContent = site[key];

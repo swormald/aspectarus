@@ -1,10 +1,9 @@
-import lock from '../project-lock.json';
-import modelLock from '../model-lock.json';
-import { hasFormat, manifest, readJson, readProjectScene, repoManifestUrl, resolveRepoManifest, webUrl } from '@aspectarus/core';
-import { loadEarth, loadSites } from '@aspectarus/db';
-import { loadProject } from './project.js';
+import lock from '../lock.json';
+import { manifest, readJson, repoManifestUrl, resolveRepoManifest, webUrl } from '@aspectarus/core';
+import { loadEarth, loadSites, ownViewer } from './data.js';
+import { appLink, loadGlobeProject } from './project.js';
 import { showRepo, showTable } from './repo-browser.js';
-import { mountGlobe } from './viewer/viewer.js';
+import { mountGlobe } from './viewers/globe/viewer.js';
 import { addProjectNavigation, openCollection } from './project-graph.js';
 import { createSitePanel } from './site-panel/index.js';
 import { showViewerHeader } from './viewer-header.js';
@@ -14,12 +13,14 @@ const page = new URL(window.location.href);
 const status = document.querySelector('#map-status');
 const dialog = document.querySelector('#repo-dialog');
 const repoInput = document.querySelector('#repo-url');
-const viewer = { id: lock.viewer.id, revisions: [lock.viewer.revision, lock.live.previousViewerRevision, lock.live.viewerRevision] };
-const modelDemo = new URL(modelLock.liveProject, page);
-const demoLink = new URL(page.pathname, page);
-demoLink.searchParams.set('repo', modelDemo.href);
-document.querySelector('#body-demo-link').href = demoLink.href;
+document.querySelector('#body-demo-link').href = appLink(page, lock.bodyDemo);
 const otManifest = 'https://raw.githubusercontent.com/swormald/aspectarus-project-ot-research/main/manifest.json';
+// This page, showing the current version of the OT project.
+function latestOt() {
+  const link = new URL(page);
+  link.searchParams.set('repo', otManifest);
+  return link;
+}
 const otProjectId = 'dd435653-e631-50ed-a31b-0c9b63d63520';
 document.querySelector('#ot-research-link').href = '?repo=' + encodeURIComponent(otManifest);
 document.querySelector('#project-demo-link').href =
@@ -40,7 +41,7 @@ function showStatus(message) {
   status.hidden = false;
 }
 
-function showGlobe({ sites, sitesById, lookupInstitution, projectSources, ...scene }, title, onSelect) {
+function showGlobe({ sites, sitesById, projectSources, ...scene }, title, onSelect) {
   function updateSelection(site, expand) {
     showSite(site, expand);
     onSelect?.(site.id, projectSources?.(site.id));
@@ -60,7 +61,7 @@ function showGlobe({ sites, sitesById, lookupInstitution, projectSources, ...sce
     showSite = createSitePanel(sites, site => {
       updateSelection(site, true);
       focusSite(site.id);
-    }, lookupInstitution);
+    });
     updateSelection(sites[0], false);
   } else {
     document.querySelector('.panel-toggle').hidden = true;
@@ -81,72 +82,41 @@ async function openProject(url, entry) {
   const title = project.name || 'Aspectarus project';
   const configUrl = webUrl(project.entrypoints.project, url);
   const config = await readJson(configUrl, url.href === otManifest ? { cache: 'no-cache' } : undefined);
-  if (config.schemaVersion !== undefined && config.schemaVersion !== 2) {
-    throw new Error('Unsupported project configuration version.');
+  if (config.schemaVersion !== 2) throw new Error('Unsupported project configuration version.');
+  if (config.kind === 'document-collection') {
+    const { openDocumentProject } = await import('./document-project.js');
+    const latestProjectUrl = project.id === otProjectId && url.href !== otManifest ? latestOt() : undefined;
+    return openDocumentProject(config, configUrl, page, { title, projectUrl: url, latestProjectUrl, showGlobe });
   }
-  if (config.schemaVersion === 2 && config.kind === 'document-collection') {
-    const [{ openDocumentProject }, { documentViewer }] = await Promise.all([
-      import('./document-project.js'),
-      import('./document-viewers.js'),
-    ]);
-    let latestProjectUrl;
-    if (project.id === otProjectId && url.href !== otManifest) {
-      latestProjectUrl = new URL(page);
-      latestProjectUrl.searchParams.delete('project');
-      latestProjectUrl.searchParams.set('repo', otManifest);
-    }
-    return openDocumentProject(config, configUrl, page, {
-      title, projectUrl: url, latestProjectUrl, showGlobe, globe: viewer, documentViewer,
-    });
-  }
-  if (config.schemaVersion === 2 && config.kind === 'collection') {
+  if (config.kind === 'collection') {
     openCollection(config, title, configUrl, page);
     return;
   }
-  let onPartSelect;
-  if (config.schemaVersion === 2) {
-    if (config.kind !== 'scene') throw new Error('Unsupported project kind.');
-    if (!['glb-parts-v1', 'globe-v1'].includes(config.renderer)) throw new Error('Unsupported project renderer.');
-    const scene = readProjectScene(config, page.searchParams.get('model'));
-    config[config.renderer === 'globe-v1' ? 'earth' : 'object'] = scene.model;
-    config.shards = scene.shards;
-    config.shardKeys = scene.shardKeys;
-    onPartSelect = addProjectNavigation(config, scene.selected, configUrl, page);
-  }
+  if (config.kind !== 'scene') throw new Error('Unsupported project kind.');
+  const onSelect = addProjectNavigation(config, configUrl, page);
   if (config.renderer === 'glb-parts-v1') {
     const { loadModelProject, showModel } = await import('./model-project.js');
-    const { viewerSource, ...scene } = await loadModelProject(config, configUrl, {
-      id: modelLock.viewer.id,
-      revisions: [modelLock.viewer.revision, modelLock.liveViewerRevision,
-        modelLock.previousRendererRevision, modelLock.rendererRevision],
-    });
-    showViewerHeader({ projectTitle: title, projectUrl: url, viewer: viewerSource });
-    return showModel(scene, title, onPartSelect);
+    const { viewer, ...scene } = await loadModelProject(config, configUrl);
+    showViewerHeader({ projectTitle: title, projectUrl: url, viewer });
+    return showModel(scene, title, onSelect);
   }
-  if (config.renderer && config.renderer !== 'globe-v1') throw new Error(`Unsupported project renderer: ${config.renderer}`);
-  const { viewerSource, ...scene } = await loadProject(configUrl, viewer, config);
-  showViewerHeader({ projectTitle: title, projectUrl: url, viewer: viewerSource });
-  showGlobe(scene, title, onPartSelect);
+  if (config.renderer !== 'globe-v1') throw new Error(`Unsupported project renderer: ${config.renderer}`);
+  const { viewer, ...scene } = await loadGlobeProject(config, configUrl);
+  showViewerHeader({ projectTitle: title, projectUrl: url, viewer });
+  showGlobe(scene, title, onSelect);
 }
 
 async function start() {
   const input = page.searchParams.get('repo');
   if (!input) {
-    const project = page.searchParams.get('project') || lock.live.project;
-    const url = new URL(project, page);
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Project URLs must use HTTP or HTTPS.');
-    await openProject(url);
+    await openProject(new URL(lock.home));
     return;
   }
 
   repoInput.value = input;
   const requested = repoManifestUrl(input, page);
-  const legacyOt = new URL('./projects/ot-research/manifest.json', page);
-  if (requested.origin + requested.pathname === legacyOt.href
-    || requested.origin + requested.pathname === 'https://swormald.github.io/aspectarus-project-ot-research/manifest.json') {
-    const canonical = new URL(page);
-    canonical.searchParams.set('repo', otManifest);
-    window.location.replace(canonical);
+  if (requested.href === 'https://swormald.github.io/aspectarus-project-ot-research/manifest.json') {
+    window.location.replace(latestOt());
     return;
   }
   const { entry, url } = await resolveRepoManifest(requested);
@@ -158,22 +128,22 @@ async function start() {
       await openProject(url, entry);
       break;
     case 'db-shard': {
-      if (hasFormat(entry.provides, 'aspectarus.publications.v1')) {
+      if (entry.provides?.includes('aspectarus.publications.v1')) {
         const { showPublications } = await import('./publications.js');
         await showPublications({ entry, url }, title);
         break;
       }
-      if (hasFormat(entry.provides, 'aspectarus.part-stats.v1')) {
+      if (entry.provides?.includes('aspectarus.part-stats.v1')) {
         const { loadPartStats, showPartStats } = await import('./model-project.js');
-        showPartStats(await loadPartStats([{ entry, url }]), title);
+        showPartStats(await loadPartStats({ entry, url }, await ownViewer('model')), title);
         break;
       }
-      if (entry.provides && !hasFormat(entry.provides, 'aspectarus.geo-sites.v1')) {
-        throw new Error(`This app has no standalone view for ${entry.provides.join(', ')}.`);
+      if (!entry.provides?.includes('aspectarus.geo-sites.v1')) {
+        throw new Error(`This app has no standalone view for ${entry.provides?.join(', ') || 'this db'}.`);
       }
-      const data = await loadSites([{ entry, url }]);
+      const data = await loadSites([{ entry, url }], await ownViewer('globe'));
       if (page.searchParams.get('view') === 'globe') {
-        showGlobe({ ...data, ...await earthScene(new URL(lock.live.earth)) });
+        showGlobe({ ...data, ...await earthScene(new URL(lock.earth)) });
       } else {
         const globeUrl = new URL(page);
         globeUrl.searchParams.set('view', 'globe');
@@ -182,7 +152,7 @@ async function start() {
       break;
     }
     case 'object-3d':
-      if (hasFormat([entry.format], 'aspectarus.glb-parts.v1')) {
+      if (entry.format === 'aspectarus.glb-parts.v1') {
         const { loadModelParts, showModel } = await import('./model-project.js');
         await showModel(await loadModelParts({ entry, url }), title);
         break;
@@ -190,15 +160,14 @@ async function start() {
       showGlobe({ ...await earthScene(url), sites: [] }, title);
       break;
     case 'viewer-3d': {
-      if (entry.id === modelLock.viewer.id) {
-        await openProject(modelDemo);
+      if (entry.id === lock.viewers.model.id) {
+        await openProject(new URL(lock.bodyDemo));
         break;
       }
-      if (entry.id !== viewer.id) throw new Error('This viewer is not registered in Aspectarus.');
-      const demoUrl = new URL(lock.live.demoShard);
-      const demoShard = await manifest(demoUrl, 'db-shard');
-      const data = await loadSites([{ entry: demoShard, url: demoUrl }]);
-      showGlobe({ ...data, sites: data.sites.slice(0, 5), ...await earthScene(new URL(lock.live.earth)) });
+      if (entry.id !== lock.viewers.globe.id) throw new Error('This viewer is not included in Aspectarus.');
+      const url = new URL(lock.demoSites);
+      const data = await loadSites([{ entry: await manifest(url, 'db-shard'), url }], await ownViewer('globe'));
+      showGlobe({ ...data, sites: data.sites.slice(0, 5), ...await earthScene(new URL(lock.earth)) });
       break;
     }
     case 'app':

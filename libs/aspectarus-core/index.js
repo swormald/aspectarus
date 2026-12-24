@@ -9,29 +9,9 @@ export function requireValid(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-// The repos were renamed from aspectaris-* to aspectarus-*. Pinned revisions still name the old
-// repos, and the old Pages paths only serve HTML redirects, so point old URLs at the renamed repos.
-const legacyPages = /^https:\/\/swormald\.github\.io\/aspectaris(?:-app(?=\/|$)|(?=[-/]|$))/;
-const legacyRepo = /^(https:\/\/(?:github\.com|raw\.githubusercontent\.com)\/swormald\/)aspectaris(?=[-/.]|$)/;
-
-export function currentUrl(href) {
-  return href.replace(legacyPages, 'https://swormald.github.io/aspectarus').replace(legacyRepo, '$1aspectarus');
-}
-
-// Data formats were renamed from aspectaris.* to aspectarus.*. Older pinned manifests declare the old IDs.
-// glb-parts-v1 predates publisher prefixes.
-export function currentFormat(id) {
-  if (id === 'glb-parts-v1') return 'aspectarus.glb-parts.v1';
-  return typeof id === 'string' ? id.replace(/^aspectaris\./, 'aspectarus.') : id;
-}
-
-export function hasFormat(formats, id) {
-  return Array.isArray(formats) && formats.some(format => currentFormat(format) === currentFormat(id));
-}
-
 export function webUrl(path, base) {
   requireValid(typeof path === 'string' && path.length, 'Missing URL');
-  const url = new URL(currentUrl(new URL(path, base).href));
+  const url = new URL(path, base);
   requireValid(['http:', 'https:'].includes(url.protocol), 'Expected HTTP or HTTPS URL');
   return url;
 }
@@ -116,22 +96,4 @@ export function projectRefs(references = [], base) {
     }
     return { ...ref, url };
   });
-}
-
-export function readProjectScene(config, legacyModelKey) {
-  let model = config.model;
-  let selected;
-  // Older pinned scene configurations can still open one model at a time.
-  if (!model) {
-    const models = namedRefs(config.models, 'models');
-    selected = legacyModelKey || config.defaultModel;
-    model = models.find(([key]) => key === selected)?.[1];
-  }
-  if (!model) throw new Error('The project model is not available.');
-  const shards = namedRefs(config.shards, 'shards').filter(([, ref]) => {
-    if (ref?.models === undefined) return true;
-    if (!selected || !Array.isArray(ref.models)) throw new Error('Invalid model scope on a shard.');
-    return ref.models.includes(selected);
-  });
-  return { selected, model, shards: shards.map(([, ref]) => ref), shardKeys: shards.map(([key]) => key) };
 }

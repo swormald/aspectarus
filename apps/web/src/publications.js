@@ -1,6 +1,6 @@
 import { showRepo } from './repo-browser.js';
 import { webUrl } from '@aspectarus/core';
-import { requireRecords } from '@aspectarus/db';
+import { requireRecords } from './data.js';
 
 export async function showPublications({ entry, url }, title) {
   const snapshot = webUrl(entry.entrypoints.snapshot, url);
@@ -10,8 +10,7 @@ export async function showPublications({ entry, url }, title) {
   await requireRecords(records, { entry, url });
   const ids = new Set();
   for (const record of records) {
-    if (![record?.id, record?.title, record?.record_url].every(value => typeof value === 'string' && value.trim())
-        || typeof record.author_citation !== 'string' || ids.has(record.id)) throw new Error('Invalid or duplicate publication record.');
+    if (ids.has(record.id)) throw new Error(`Duplicate publication: ${record.id}`);
     ids.add(record.id);
     webUrl(record.record_url);
     if (record.pdf_asset) webUrl(record.pdf_asset.path, snapshot);
