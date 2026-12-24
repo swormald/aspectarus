@@ -19,7 +19,7 @@ input, button, select { font: inherit; color: var(--ink); background: #FFF; bord
 button { cursor: pointer; }
 h1, h2 { line-height: 1.2; overflow-wrap: anywhere; }
 
-header { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; color: var(--forest); background: #FFF; border-bottom: 1px solid var(--forest); }
+header { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem; color: var(--forest); background: var(--paper); border-bottom: 1px solid var(--forest); }
 header .home { display: grid; }
 h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.15rem; }
 #actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 1rem; font-size: 0.875rem; }
