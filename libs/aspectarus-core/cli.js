@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { init, parse } from 'es-module-lexer';
+import { referenceErrors } from './references.js';
 import { load, manifestErrors, openPin } from './repo.js';
 import { checker, recordErrors } from './validate.js';
 
@@ -11,6 +12,7 @@ const templateId = '740d842c-23c4-4a9d-85fc-ce9c96686877';
 const maxDbBytes = 200 * 1024 * 1024;
 const codeFiles = new Set(['.css', '.html', '.js', '.jsx', '.mjs', '.py', '.sh', '.ts', '.tsx', '.wasm']);
 const errors = [];
+const warnings = [];
 const read = path => readFileSync(join(root, path), 'utf8');
 
 // GitHub limits requests from shared CI runners, so wait and retry before failing a valid repo.
@@ -39,6 +41,18 @@ function mustExist(label, path) {
 // The workflow adds <base> to the home page, so that links work from the root of the site.
 function checkPage(path) {
   if (existsSync(join(root, path)) && !read(path).includes('<head>')) errors.push(`${path}: needs a <head> tag.`);
+}
+
+// JSON.parse keeps the last of two equal keys without saying so.
+function parseJson(text) {
+  const value = JSON.parse(text);
+  const objects = [];
+  for (const [token, key] of text.matchAll(/("(?:[^"\\]|\\.)*")\s*:|"(?:[^"\\]|\\.)*"|[{}]/g)) {
+    if (token === '{') objects.push(new Set());
+    else if (token === '}') objects.pop();
+    else if (key && objects.at(-1).size === objects.at(-1).add(key).size) throw new Error(`${key} is defined twice.`);
+  }
+  return value;
 }
 
 function files(folder) {
@@ -93,28 +107,81 @@ async function checkViewer({ module, stylesheet, icon, accepts }) {
   });
 }
 
+const opposites = { zoomIn: 'zoomOut', zoomOut: 'zoomIn', next: 'previous', previous: 'next', similarTo: 'similarTo' };
+
+async function checkReferences(path, manifest, uses) {
+  const links = await check(path, () => parseJson(read(path)));
+  if (!links) return;
+  const found = referenceErrors(links);
+  errors.push(...found.map(message => `${path}: ${message}`));
+  if (found.length) return;
+
+  const repos = { ...uses, self: { manifest } };
+  const records = {};
+  async function recordsOf(name) {
+    const { manifest: { db }, url } = repos[name];
+    return records[name] ??= name === 'self' ? JSON.parse(read(db.records)) : load(new URL(db.records, url));
+  }
+  async function checkPlace({ dbs = [], viewer, app, record, part }) {
+    for (const [kind, name] of [...dbs.map(name => ['db', name]), ['viewer', viewer], ['app', app]]) {
+      if (!name) continue;
+      if (!repos[name]) throw new Error(`${name} is not in uses in manifest.json.`);
+      if (!repos[name].manifest[kind]) throw new Error(`${name} has no ${kind}.`);
+    }
+    for (const name of viewer ? dbs : []) {
+      const formats = Object.keys(repos[name].manifest.db.provides);
+      if (!formats.some(format => repos[viewer].manifest.viewer.accepts[format])) throw new Error(`${viewer} can't show ${name}.`);
+    }
+    if (!record || ['*', '+1', '-1'].includes(record)) return;
+    const entry = (await Promise.all(dbs.map(recordsOf))).flat().find(({ id }) => id === record);
+    if (!entry) throw new Error(`there is no record ${record} in ${dbs.join(', ')}.`);
+    if (part && !entry.parts?.some(({ id }) => id === part)) throw new Error(`record ${record} has no part ${part}.`);
+  }
+
+  const ids = new Set();
+  const place = ({ dbs = [], viewer, app }) => JSON.stringify([[...dbs].sort(), viewer, app]);
+  const isId = record => record && !['*', '+1', '-1'].includes(record);
+  const same = (left, right) => place(left) === place(right)
+    && (!isId(left.record) || !isId(right.record) || left.record === right.record);
+  for (const { id, relation, from, to } of links) {
+    if (ids.has(id)) errors.push(`${path}: two links share the id ${id}.`);
+    ids.add(id);
+    await check(`${path}: ${id}: from`, () => checkPlace(from));
+    await check(`${path}: ${id}: to`, () => checkPlace(to));
+    const back = links.some(link => link.relation === opposites[relation]
+      && same(link.from, to) && same(link.to, from));
+    if (!back) warnings.push(`${path}: ${id} has no ${opposites[relation]} back.`);
+  }
+  console.log(`Checked ${links.length} references.`);
+}
+
 async function validate() {
-  const manifest = await check('manifest.json', () => JSON.parse(read('manifest.json')));
+  const manifest = await check('manifest.json', () => parseJson(read('manifest.json')));
   if (!manifest) return;
   errors.push(...manifestErrors(manifest).map(message => `manifest.json: ${message}`));
   if (errors.length) return;
   if (manifest.id === templateId && process.env.GITHUB_REPOSITORY !== 'swormald/aspectarus-template') {
     errors.push('manifest.json: id is still the template’s. Generate your own with uuidgen.');
   }
-  const { db, viewer, app, uses = {} } = manifest;
+  const { db, viewer, app, references, uses = {} } = manifest;
   if (db) await checkDb(db);
   if (viewer) await checkViewer(viewer);
   if (app) {
     mustExist('app.home', app.home);
     checkPage(app.home);
   }
-  await Promise.all(Object.entries(uses).map(([name, pin]) => check(`uses.${name}`, () => openPin(pin))));
+  const opened = await Promise.all(Object.entries(uses).map(async ([name, pin]) => [name, await check(`uses.${name}`, () => openPin(pin))]));
+  if (references && !errors.length) await checkReferences(references, manifest, Object.fromEntries(opened));
 }
 
 await validate();
-if (errors.length) {
+function report(level, mark, messages) {
   const escape = text => text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
-  for (const message of errors) console.log(process.env.GITHUB_ACTIONS ? `::error::${escape(message)}` : `✗ ${message}`);
+  for (const message of messages) console.log(process.env.GITHUB_ACTIONS ? `::${level}::${escape(message)}` : `${mark} ${message}`);
+}
+report('warning', '!', warnings);
+report('error', '✗', errors);
+if (errors.length) {
   process.exit(1);
 }
 console.log('✓ Valid Aspectarus repo.');

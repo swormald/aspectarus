@@ -23,13 +23,14 @@ Nobody has to approve it:
 
 ### Folders
 
-A repo has any of three components, each in its own folder:
+A repo has any of a db, a viewer and an app, each in its own folder, and can have a file of links:
 
 ```text
 aspectarus-<kind>-<name>/
 ├── manifest.json
 ├── README.md
 ├── LICENSE
+├── references.json
 ├── .github/workflows/publish.yml
 ├── db/       records.json, schemas/
 ├── viewer/   viewer.js, style.css, icon.svg, index.html
@@ -41,6 +42,7 @@ aspectarus-<kind>-<name>/
 | `db/` | Holds data, up to 200 MB. No code. | Nothing |
 | `viewer/` | Shows data. Never loads or changes records itself. | The formats it accepts |
 | `app/` | Combines viewers with logic that changes state | Any db or viewer, in the repo or in `uses` |
+| `references.json` | Links places in dbs, viewers and apps | Anything in the repo or in `uses` |
 
 A repo that copies files from another Aspectarus repo keeps that repo's license: GPL-3.0 for
 this repo, the template, viewers and apps, and CC BY-SA 4.0 for dbs.
@@ -67,6 +69,7 @@ The name is only for people. The software reads the manifest.
     "accepts": { "alice.soil-samples.v1": "db/schemas/soil-samples.v1.schema.json" }
   },
   "app": { "home": "app/index.html" },
+  "references": "references.json",
   "uses": {
     "globe": {
       "id": "<the id in that repo's manifest>",
@@ -77,7 +80,7 @@ The name is only for people. The software reads the manifest.
 }
 ```
 
-Include `db`, `viewer` and `app` only if the repo has them. The
+Include `db`, `viewer`, `app` and `references` only if the repo has them. The
 [manifest schema](libs/aspectarus-core/schema/v1/manifest.schema.json) describes every
 field, and `$schema` gives you autocomplete in most editors. A repo in `uses` is pinned
 to one commit, so an update to it can't change your app until you move the pin.
@@ -133,6 +136,43 @@ const viewer = await mountViewer(document.querySelector('#map'), globe, {
 state.subscribe(({ site }) => viewer.update({ selected: site }));
 ```
 
+### References
+
+`references.json` is a list of links. Each one goes **from** one place **to** another:
+
+```json
+[
+  { "id": "body-to-heart", "relation": "zoomIn",
+    "from": { "dbs": ["body"], "viewer": "model", "record": "full-body", "part": "heart" },
+    "to": { "dbs": ["body"], "viewer": "model", "record": "heart-model" } },
+  { "id": "heart-to-body", "relation": "zoomOut",
+    "from": { "dbs": ["body"], "viewer": "model", "record": "heart-model" },
+    "to": { "dbs": ["body"], "viewer": "model", "record": "full-body", "part": "heart" } }
+]
+```
+
+| `relation` | Way back | Moves |
+|---|---|---|
+| `zoomIn` | `zoomOut` | Into something, and out again |
+| `next` | `previous` | One step, to another record or another db |
+| `similarTo` | `similarTo` | To a similar db, viewer or app |
+
+- **Names:** `body` and `model` are names from `uses` in the manifest, and `self` is the repo itself.
+  They only have meaning in this repo. The `id` in `uses` is what identifies a repo everywhere.
+- **`dbs`:** list several to show them together.
+- **`record`:** an id, or `*` for any record. In `to`, `*` is the same record, and `+1` and `-1`
+  are the next and previous record in the db. Leave it out to link a whole db.
+- **Way back:** write it as its own link. The validator warns when it's missing.
+- **`similarTo`:** has only `dbs`, only `viewer` or only `app`, the same one on both sides.
+
+If several links match, the closest wins: a part, then a record, then `*`, then the whole db.
+Viewers don't know about links. The app follows them:
+
+```js
+const { links, repos } = await openReferences(repo);
+const [target] = findLinks(links, 'zoomIn', { dbs: ['body'], viewer: 'model', record, part }, records);
+```
+
 ### Publishing
 
 ```yaml
@@ -142,7 +182,7 @@ jobs:
 ```
 
 This validates the repo and publishes its files on GitHub Pages. The home page is `app/`,
-else the demo in `viewer/`, else a page about the db. Every repo therefore opens on its own
+else the demo in `viewer/`, else a page about the data. Every repo therefore opens on its own
 page and in Aspectarus. To only validate, use `swormald/aspectarus/scripts/validate@v1`.
 
 | Check | CI | On load |
@@ -151,6 +191,7 @@ page and in Aspectarus. To only validate, use `swormald/aspectarus/scripts/valid
 | Each record matches the schema of its format | ✓ | ✓ |
 | Repos in `uses` exist and have the expected id | ✓ | ✓ |
 | The viewer accepts a format the db provides | | ✓ |
+| Links in `references.json` name repos, records and parts that exist | ✓ | |
 | Files exist, ids are unique, `db/` has no code, `viewer.js` is self-contained | ✓ | |
 
 ## Rules
@@ -173,7 +214,7 @@ Node 24 is required.
 | Folder | Contents |
 |---|---|
 | `app` | The page that lists and opens repos |
-| `libs/aspectarus-core` | The manifest schema, loader, viewer sandbox and state, published as `v1/core.js` |
+| `libs/aspectarus-core` | The schemas, loader, viewer sandbox, links and state, published as `v1/core.js` |
 | `scripts` | The CI steps other repos use, and the script that writes `directory.json` |
 | `assets/brand` | Logos |
 

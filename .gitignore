@@ -1,4 +1,4 @@
 node_modules/
 _site/
-v1/
+/v1/
 directory.json

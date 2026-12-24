@@ -1,5 +1,5 @@
 // Lists the repos in directory.json, or opens the one in ?repo=.
-import { createState, githubUrl, loadDb, mountViewer, openManifest } from '../v1/core.js';
+import { createState, githubUrl, loadDb, mountViewer, openManifest, openReferences } from '../v1/core.js';
 import { element, link, recordDetails, recordTable } from './dom.js';
 
 const page = new URL(location.href);
@@ -50,6 +50,7 @@ async function showDirectory() {
     ['Apps', repo => repo.app],
     ['Viewers', repo => repo.accepts],
     ['Dbs', repo => repo.provides],
+    ['References', repo => repo.references],
   ].map(([title, matches]) => {
     const items = repos.filter(matches).map(({ name, description, repo }) => element('li', {},
       element('a', { href: repoLink(repo) }, element('strong', { textContent: name }), element('span', { textContent: description ?? '' }))));
@@ -139,7 +140,10 @@ async function start() {
   const repository = githubUrl(repo.url);
   if (repository) actions.append(link('GitHub', repository));
   if (repo.manifest.app) return showApp(repo);
-  return repo.manifest.db ? showDb(repo) : showViewer(repo);
+  if (repo.manifest.db) return showDb(repo);
+  if (repo.manifest.viewer) return showViewer(repo);
+  const { links } = await openReferences(repo);
+  return showData(repo.manifest.name, [{ records: links }], []);
 }
 
 start().catch(error => show('Could not open this repo', element('p', { textContent: error.message })));

@@ -1,4 +1,4 @@
-// Writes index.html at the root of a site: the app's page, else the viewer's demo, else a page about the db.
+// Writes index.html at the root of a site: the app's page, else the viewer's demo, else a page about the data.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -6,10 +6,13 @@ const site = process.argv[2];
 const manifest = JSON.parse(readFileSync(join(site, 'manifest.json'), 'utf8'));
 const escape = text => text.replace(/[&<>"]/g, character => `&#${character.charCodeAt(0)};`);
 
-function dbPage({ name, description = '', db }) {
-  const count = JSON.parse(readFileSync(join(site, db.records), 'utf8')).length;
+function dataPage({ name, description = '', db, references }) {
+  const files = [[db?.records, 'records'], [references, 'references']].filter(([file]) => file).map(([file, label]) => {
+    const count = JSON.parse(readFileSync(join(site, file), 'utf8')).length;
+    return `<li><a href="${escape(file)}">${count.toLocaleString('en')} ${label}</a></li>`;
+  }).join('');
   const repository = `https://github.com/${process.env.GITHUB_REPOSITORY}`;
-  const formats = Object.entries(db.provides)
+  const formats = Object.entries(db?.provides ?? {})
     .map(([format, schema]) => `<li><a href="${escape(schema)}">${escape(format)}</a></li>`).join('');
   return `<!doctype html>
 <html lang="en">
@@ -27,19 +30,18 @@ function dbPage({ name, description = '', db }) {
   <p>${escape(description)}</p>
   <p><a href="https://swormald.github.io/aspectarus/?repo=${encodeURIComponent(repository)}">Open in Aspectarus</a></p>
   <ul>
-    <li><a href="${escape(db.records)}">${count.toLocaleString('en')} records</a></li>
+    ${files}
     <li><a href="${repository}">Repository</a></li>
   </ul>
-  <h2>Formats</h2>
-  <ul>${formats}</ul>
+  ${formats && `<h2>Formats</h2><ul>${formats}</ul>`}
 </body>
 </html>
 `;
 }
 
 const page = manifest.app?.home ?? (existsSync(join(site, 'viewer/index.html')) ? 'viewer/index.html' : undefined);
-if (!page && !manifest.db) throw new Error('A repo with only a viewer needs viewer/index.html.');
+if (!page && !manifest.db && !manifest.references) throw new Error('A repo with only a viewer needs viewer/index.html.');
 const html = page
   ? readFileSync(join(site, page), 'utf8').replace('<head>', `<head><base href="${dirname(page)}/">`)
-  : dbPage(manifest);
+  : dataPage(manifest);
 writeFileSync(join(site, 'index.html'), html);

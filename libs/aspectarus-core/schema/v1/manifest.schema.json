@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://swormald.github.io/aspectarus/schema/v1/manifest.schema.json",
   "title": "Aspectarus manifest, version 1",
-  "description": "manifest.json at the root of every Aspectarus repo. A repo has any of three components: a db, a viewer and an app.",
+  "description": "manifest.json at the root of every Aspectarus repo. A repo has any of a db, a viewer, an app and references.",
   "type": "object",
   "required": ["schemaVersion", "id", "name"],
-  "anyOf": [{ "required": ["db"] }, { "required": ["viewer"] }, { "required": ["app"] }],
+  "anyOf": [{ "required": ["db"] }, { "required": ["viewer"] }, { "required": ["app"] }, { "required": ["references"] }],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
@@ -61,9 +61,14 @@
         "home": { "type": "string", "pattern": "^app/.+\\.html$" }
       }
     },
+    "references": {
+      "description": "Links between records, dbs, viewers and apps. Each one follows reference.schema.json.",
+      "const": "references.json"
+    },
     "uses": {
-      "description": "Other repos the app uses, each pinned to one commit.",
+      "description": "Other repos that the app or the references use, each pinned to one commit. References call the repo itself self.",
       "type": "object",
+      "propertyNames": { "not": { "const": "self" } },
       "additionalProperties": {
         "type": "object",
         "required": ["id", "revision", "manifest"],
