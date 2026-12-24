@@ -72,7 +72,7 @@ nav span {
   max-width: 13rem;
   padding: 0.2rem 0.45rem 0.25rem;
   border: 2px solid var(--mark);
-  background: color-mix(in srgb, var(--mark) 20%, #FFF);
+  background: #FFF;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s;
