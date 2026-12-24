@@ -4,7 +4,7 @@ Longevity Map uses modernist editorial design for an interactive atlas. Oversize
 
 ## Logo
 
-The mark is three frames on one centre: portrait, square and landscape. Each frame is folded on its diagonal, with the shaded half 12% darker than the lit half. Portrait is amber (`#FA9631`), square is sand (`#E3C090`), and landscape is green (`#597659`). The wordmark is Archivo Bold with `-0.035em` tracking, converted to outlines. Files are in [`brand/`](../brand/).
+The mark is three frames on one centre: portrait, square and landscape. Each frame is folded on its diagonal, with the shaded half 12% darker than the lit half. Portrait is amber (`#FA9631`), square is sand (`#E3C090`), and landscape is green (`#597659`). The wordmark is Archivo Bold with `-0.035em` tracking, converted to outlines. Files are in [`assets/brand/`](../assets/brand/).
 
 - Use `aspectarus-logo-horizontal.svg` on light backgrounds and `aspectarus-logo-horizontal-light.svg` on dark ones. Use the stacked versions where width is tight.
 - Use `aspectarus-app-icon.svg`, the mark on an off-white tile, for the favicon and app icons. On the green panel and in browser tabs the tile keeps the green landscape frame visible.

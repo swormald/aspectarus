@@ -1,7 +1,7 @@
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/aspectarus-logo-horizontal-light.svg">
-    <img src="brand/aspectarus-logo-horizontal.svg" alt="Aspectarus" width="320">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/aspectarus-logo-horizontal-light.svg">
+    <img src="assets/brand/aspectarus-logo-horizontal.svg" alt="Aspectarus" width="320">
   </picture>
 </h1>
 
@@ -137,7 +137,7 @@ Node 20 or newer is required.
 | `apps/web` | The app |
 | `libs/aspectarus-core` | The manifest schema, validator and loader, shared by the app and CI |
 | `validate`, `.github/workflows/publish.yml` | The check and the publish workflow other repos call |
-| `brand` | Logos |
+| `assets/brand` | Logos |
 
 `apps/web/lock.json` pins the home project, the demos and the four viewers the app
 includes. `npm run dev` and `npm run build` download the viewer source from those pins
