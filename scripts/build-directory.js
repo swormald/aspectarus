@@ -1,5 +1,5 @@
 // Lists every public GitHub repo with the aspectarus-repo topic and a valid manifest in directory.json.
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { manifestErrors } from '@aspectarus/core';
 
 const headers = { accept: 'application/vnd.github+json' };
@@ -14,6 +14,7 @@ for (let page = 1; page <= 10; page += 1) {
   if (items.length < 100) break;
 }
 
+const own = JSON.parse(await readFile('manifest.json', 'utf8'));
 const byId = new Map();
 // Oldest first, so a copy that kept the original's id cannot replace it.
 for (const repo of found.sort((a, b) => a.created_at.localeCompare(b.created_at))) {
@@ -25,6 +26,7 @@ for (const repo of found.sort((a, b) => a.created_at.localeCompare(b.created_at)
     const manifest = await response.json();
     const [error] = manifestErrors(manifest);
     if (error) throw new Error(error);
+    if (manifest.id === own.id) continue;
     if (byId.has(manifest.id)) throw new Error(`same id as ${byId.get(manifest.id).repo}`);
     const { id, name, description, db, viewer, app } = manifest;
     byId.set(id, {
