@@ -43,11 +43,11 @@ nav b {
   background: #FFF;
   font-size: 1.25rem;
   font-weight: 400;
-  transition: scale 0.15s;
+  transition: border-color 0.15s, scale 0.15s;
 }
 .swap b { width: 3rem; height: 3rem; }
 nav img { width: 100%; height: 100%; object-fit: cover; }
-nav button:is(:hover, :focus-visible) b { scale: 1.3; }
+nav button:is(:hover, :focus-visible) b { border-color: var(--mark); scale: 1.3; }
 nav button:focus-visible b { outline: 2px solid var(--focus); outline-offset: 2px; }
 nav i {
   position: absolute;
@@ -72,7 +72,7 @@ nav span {
   max-width: 13rem;
   padding: 0.2rem 0.45rem 0.25rem;
   border: 2px solid var(--mark);
-  background: #FFF;
+  background: color-mix(in srgb, var(--mark) 20%, #FFF);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s;
