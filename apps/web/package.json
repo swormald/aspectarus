@@ -6,8 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "validate:data": "node scripts/validate-sites.js",
-    "prebuild": "npm run validate:data && npm run sync:document-viewers",
+    "prebuild": "npm run sync:document-viewers",
     "sync:document-viewers": "node scripts/sync-document-viewers.js",
     "predev": "npm run sync:document-viewers"
   },
@@ -25,7 +24,6 @@
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
-    "ajv": "^8.20.0",
     "vite": "^6.4.6"
   }
 }

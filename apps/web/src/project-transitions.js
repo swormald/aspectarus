@@ -1,4 +1,4 @@
-import { webUrl } from '@aspectarus/core';
+import { hasFormat, webUrl } from '@aspectarus/core';
 
 const preloadLimit = 8 * 1024 * 1024;
 
@@ -40,7 +40,7 @@ async function warmProject(ref, signal, budget) {
   if (!config.model) return;
   const modelUrl = webUrl(config.model.manifest, configUrl);
   const model = await json(modelUrl);
-  if (model.id !== config.model.id || model.format !== 'glb-parts-v1') return;
+  if (model.id !== config.model.id || !hasFormat([model.format], 'aspectarus.glb-parts.v1')) return;
   await json(webUrl(model.entrypoints.parts, modelUrl));
   const asset = webUrl(model.entrypoints.model, modelUrl);
   const head = await fetch(asset, { ...options, method: 'HEAD' });

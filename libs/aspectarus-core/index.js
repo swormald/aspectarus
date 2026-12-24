@@ -1,4 +1,7 @@
 // @aspectarus/core: manifests, pins, URLs, formats and project.json parsing shared by every repo type.
+import manifestSchema from './schema/v1/manifest.schema.json' with { type: 'json' };
+import { checker } from './validate.js';
+
 export const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 export const sha = /^[\da-f]{40}$/;
 
@@ -16,7 +19,9 @@ export function currentUrl(href) {
 }
 
 // Data formats were renamed from aspectaris.* to aspectarus.*. Older pinned manifests declare the old IDs.
+// glb-parts-v1 predates publisher prefixes.
 export function currentFormat(id) {
+  if (id === 'glb-parts-v1') return 'aspectarus.glb-parts.v1';
   return typeof id === 'string' ? id.replace(/^aspectaris\./, 'aspectarus.') : id;
 }
 
@@ -37,9 +42,12 @@ export async function readJson(url, options) {
   return response.json();
 }
 
+export const manifestErrors = checker(manifestSchema);
+
 function validateManifest(entry, url, type) {
-  requireValid(entry?.schemaVersion === 1 && (!type || entry.repoType === type) && uuid.test(entry.id) && entry.entrypoints,
-    `Invalid ${type || 'repository'} manifest at ${url.pathname}`);
+  const [error] = manifestErrors(entry);
+  requireValid(!error, `Invalid manifest at ${url.pathname}: ${error}`);
+  requireValid(!type || entry.repoType === type, `Expected a ${type} manifest at ${url.pathname}, found ${entry.repoType}`);
   return entry;
 }
 

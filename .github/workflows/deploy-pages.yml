@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *' # Refresh directory.json daily.
 
 permissions:
   contents: read
@@ -24,10 +26,15 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: package-lock.json
+      - uses: ./validate
       - name: Install dependencies
         run: npm ci
       - name: Build globe
         run: npm run build
+      - name: List repos with the aspectarus-repo topic
+        run: npm run directory
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

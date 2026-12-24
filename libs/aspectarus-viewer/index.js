@@ -1,5 +1,5 @@
 // @aspectarus/viewer: matching pinned viewer references to the viewers an app has registered.
-import { currentUrl, hasFormat } from '@aspectarus/core';
+import { currentUrl, hasFormat, requireValid } from '@aspectarus/core';
 
 // Find the lock entry for a role ("gallery", or a variant like "gallery-previous") that matches a pinned reference.
 export function registeredViewerKey(lock, ref, role) {
@@ -13,4 +13,13 @@ export function registeredViewerKey(lock, ref, role) {
 
 export function requireAccepts(entry, format, message = 'This viewer does not accept the data format.') {
   if (!hasFormat(entry?.accepts, format)) throw new Error(message);
+}
+
+// A shard must provide at least one format the viewer accepts. Older manifests may declare neither.
+export function requireMatch(shard, viewer) {
+  const { provides } = shard.entry;
+  const { accepts } = viewer.entry;
+  if (!provides || !accepts) return;
+  requireValid(provides.some(format => hasFormat(accepts, format)),
+    `${viewer.entry.name || 'The viewer'} accepts ${accepts.join(', ')}, but ${shard.entry.name || 'the data'} provides ${provides.join(', ')}`);
 }

@@ -168,6 +168,9 @@ async function start() {
         showPartStats(await loadPartStats([{ entry, url }]), title);
         break;
       }
+      if (entry.provides && !hasFormat(entry.provides, 'aspectarus.geo-sites.v1')) {
+        throw new Error(`This app has no standalone view for ${entry.provides.join(', ')}.`);
+      }
       const data = await loadSites([{ entry, url }]);
       if (page.searchParams.get('view') === 'globe') {
         showGlobe({ ...data, ...await earthScene(new URL(lock.live.earth)) });
@@ -179,7 +182,7 @@ async function start() {
       break;
     }
     case 'object-3d':
-      if (entry.format === 'glb-parts-v1') {
+      if (hasFormat([entry.format], 'aspectarus.glb-parts.v1')) {
         const { loadModelParts, showModel } = await import('./model-project.js');
         await showModel(await loadModelParts({ entry, url }), title);
         break;

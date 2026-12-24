@@ -1,5 +1,17 @@
 // @aspectarus/db: loaders for db shards and the Earth geometry they sit on.
-import { readJson, requireValid, uuid, webUrl } from '@aspectarus/core';
+import { currentFormat, readJson, requireValid, uuid, webUrl } from '@aspectarus/core';
+import { recordErrors } from '@aspectarus/core/validate';
+
+// Check records against the schema of each format their shard provides. The viewer's schema wins if it
+// names one, since the viewer is what breaks on bad data. Older pinned manifests name none and are skipped.
+export async function requireRecords(records, shard, viewer) {
+  await Promise.all((shard.entry.provides || []).map(currentFormat).map(async format => {
+    const source = [viewer, shard].find(repo => repo?.entry.schemas?.[format]);
+    if (!source) return;
+    const [error] = recordErrors(records, await readJson(webUrl(source.entry.schemas[format], source.url)), 1);
+    requireValid(!error, `${shard.entry.name || 'Data'} does not match ${format}: ${error}`);
+  }));
+}
 
 export async function loadEarth({ entry, url }) {
   const world = await readJson(webUrl(entry.entrypoints.countries, url));
@@ -7,8 +19,9 @@ export async function loadEarth({ entry, url }) {
   return { world, regionsUrl: webUrl(entry.entrypoints.regions, url).href };
 }
 
-export async function loadSites(shards, keys = []) {
+export async function loadSites(shards, keys = [], viewer) {
   const snapshots = await Promise.all(shards.map(({ entry, url }) => readJson(webUrl(entry.entrypoints.snapshot, url))));
+  await Promise.all(snapshots.map((snapshot, index) => requireRecords(snapshot, shards[index], viewer)));
   const sitesById = new Map();
   const shardsBySite = new Map();
   for (const [index, snapshot] of snapshots.entries()) {

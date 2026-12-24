@@ -1,11 +1,13 @@
 import { showRepo } from './repo-browser.js';
 import { webUrl } from '@aspectarus/core';
+import { requireRecords } from '@aspectarus/db';
 
 export async function showPublications({ entry, url }, title) {
   const snapshot = webUrl(entry.entrypoints.snapshot, url);
   const response = await fetch(snapshot, { credentials: 'omit' });
   if (!response.ok) throw new Error(`Could not load the catalog (HTTP ${response.status}).`);
   const records = (await response.text()).split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
+  await requireRecords(records, { entry, url });
   const ids = new Set();
   for (const record of records) {
     if (![record?.id, record?.title, record?.record_url].every(value => typeof value === 'string' && value.trim())

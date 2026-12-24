@@ -1,4 +1,5 @@
 import { dependency, hasFormat, readJson, webUrl } from '@aspectarus/core';
+import { requireRecords } from '@aspectarus/db';
 import { showRepo } from './repo-browser.js';
 import { mountModel } from './model-renderer.js';
 import { bindDetailsDrawer, createEntryList } from './site-panel/index.js';
@@ -7,7 +8,7 @@ const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const statsType = 'aspectarus.part-stats.v1';
 
 export async function loadModelParts({ entry, url }) {
-  if (entry.format !== 'glb-parts-v1') throw new Error('Expected an indexed GLB model.');
+  if (!hasFormat([entry.format], 'aspectarus.glb-parts.v1')) throw new Error('Expected an indexed GLB model.');
   const parts = await readJson(webUrl(entry.entrypoints.parts, url));
   const nodes = new Set();
   const ids = new Set();
@@ -27,12 +28,13 @@ export async function loadModelParts({ entry, url }) {
   return { parts, modelUrl: webUrl(entry.entrypoints.model, url), attribution };
 }
 
-export async function loadPartStats(sources) {
+export async function loadPartStats(sources, viewer) {
   const stats = new Map();
   const snapshots = await Promise.all(sources.map(({ entry, url }) => {
     if (!hasFormat(entry.provides, statsType)) throw new Error('This shard does not provide part stats.');
     return readJson(webUrl(entry.entrypoints.snapshot, url));
   }));
+  await Promise.all(snapshots.map((snapshot, index) => requireRecords(snapshot, sources[index], viewer)));
   for (const snapshot of snapshots) {
     if (!Array.isArray(snapshot)) throw new Error('Invalid part stats snapshot.');
     for (const record of snapshot) {
@@ -63,7 +65,7 @@ export async function loadModelProject(config, url, supportedViewer) {
   if (!hasFormat(viewer.entry.accepts, statsType)) throw new Error('The viewer does not accept part stats.');
   const [geometry, ...datasets] = await Promise.all([
     loadModelParts(object),
-    ...shards.map(shard => loadPartStats([shard])),
+    ...shards.map(shard => loadPartStats([shard], viewer)),
   ]);
   const ids = new Set(geometry.parts.map(part => part.id));
   const stats = new Map();

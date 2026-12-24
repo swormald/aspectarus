@@ -1,7 +1,7 @@
 import { showViewerHeader } from './viewer-header.js';
 import { createProjectTransitions } from './project-transitions.js';
 import { dependency, hasFormat, readJson, webUrl } from '@aspectarus/core';
-import { loadEarth } from '@aspectarus/db';
+import { loadEarth, requireRecords } from '@aspectarus/db';
 
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
@@ -32,6 +32,7 @@ export async function openDocumentProject(config, base, page, {
     throw new Error('Unsupported document project data format.');
   }
   const sites = await readJson(webUrl(org.entrypoints.snapshot, orgUrl));
+  await requireRecords(sites, { entry: org, url: orgUrl });
   const sitesById = new Map(sites.map(site => [site.id, site]));
   if (!sites.length || sitesById.size !== sites.length || sites.some(site => !uuid.test(site.id))) {
     throw new Error('Invalid research site index.');
@@ -118,10 +119,11 @@ export async function openDocumentProject(config, base, page, {
     try {
       if (!uuid.test(id)) throw new Error('Invalid paper ID.');
       const recordUrl = webUrl(id + '.json', records);
-      const [paper, { render }] = await Promise.all([
+      const [paper, { render, viewer }] = await Promise.all([
         readJson(recordUrl),
         viewerModule,
       ]);
+      await requireRecords([paper], { entry: papers, url: paperUrl }, viewer);
       if (paper.id !== id || !paper.organizations.some(org => org.id === activeSite)) {
         throw new Error('Paper is outside this organization.');
       }

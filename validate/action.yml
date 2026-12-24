@@ -1,0 +1,16 @@
+name: Validate Aspectarus repo
+description: Checks manifest.json, the data against its format schemas, and a project's pinned references.
+inputs:
+  path:
+    description: Folder that contains manifest.json
+    default: .
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        npm ci --prefix "$ACTION_ROOT" --workspace @aspectarus/core --omit=dev --ignore-scripts --no-audit --no-fund --silent
+        node "$ACTION_ROOT/libs/aspectarus-core/cli.js" "$REPO_PATH"
+      env:
+        ACTION_ROOT: ${{ github.action_path }}/..
+        REPO_PATH: ${{ inputs.path }}

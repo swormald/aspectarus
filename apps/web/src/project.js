@@ -1,6 +1,7 @@
 // Loading a project for the viewer revisions this app supports, and links that reopen the app.
 import { dependency, requireValid } from '@aspectarus/core';
 import { loadEarth, loadSites } from '@aspectarus/db';
+import { requireMatch } from '@aspectarus/viewer';
 
 export async function loadProject(url, supportedViewer, config) {
   requireValid(Array.isArray(config?.shards) && config.shards.length, 'Project has no data shards');
@@ -15,7 +16,8 @@ export async function loadProject(url, supportedViewer, config) {
     dependency(config.viewer, url, 'viewer-3d'),
     ...config.shards.map(ref => dependency(ref, url, 'db-shard')),
   ]);
-  return { ...await loadSites(shards, config.shardKeys), ...await loadEarth(earth), initialCamera, viewerSource };
+  for (const shard of shards) requireMatch(shard, viewerSource);
+  return { ...await loadSites(shards, config.shardKeys, viewerSource), ...await loadEarth(earth), initialCamera, viewerSource };
 }
 
 // A link that reopens the app on another repo or project.
