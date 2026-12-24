@@ -15,18 +15,6 @@
       "repoType": "viewer-3d",
       "revision": "c947f9390552c1ca33017d103292515ad89d90a3",
       "manifest": "https://raw.githubusercontent.com/swormald/aspectarus-viewer-3d-model/c947f9390552c1ca33017d103292515ad89d90a3/manifest.json"
-    },
-    "gallery": {
-      "id": "8d0786e4-7850-48a2-ba80-1050298f9444",
-      "repoType": "viewer-document",
-      "revision": "49dd30d3492c077ecb3c01a6d5698e5855e993d5",
-      "manifest": "https://raw.githubusercontent.com/swormald/aspectarus-viewer-pdf-db/49dd30d3492c077ecb3c01a6d5698e5855e993d5/manifest.json"
-    },
-    "paper": {
-      "id": "bb4745cb-302f-5127-82ed-64536db6eb02",
-      "repoType": "viewer-document",
-      "revision": "88059bafcc26319ab10af3abef74f8c56fc8388d",
-      "manifest": "https://raw.githubusercontent.com/swormald/aspectarus-viewer-pdf/88059bafcc26319ab10af3abef74f8c56fc8388d/manifest.json"
     }
   }
 }

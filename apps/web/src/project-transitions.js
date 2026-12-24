@@ -41,7 +41,7 @@ async function warmProject(ref, signal, budget) {
   if (head.ok && size > 0 && size <= budget.remaining) await read(asset, size);
 }
 
-export function createProjectTransitions(stage, appLink, { continuousZoom = false, upHost, downHost } = {}) {
+export function createProjectTransitions(stage, appLink) {
   const controls = {};
   const prompt = document.createElement('a');
   prompt.className = 'project-zoom-prompt';
@@ -56,9 +56,7 @@ export function createProjectTransitions(stage, appLink, { continuousZoom = fals
     arrow.setAttribute('aria-label', label);
     const list = document.createElement('ul');
     control.append(arrow, list);
-    const host = direction === 'up' ? upHost : downHost;
-    if (host) host.append(control);
-    else stage.after(control);
+    stage.after(control);
     controls[direction] = { control, arrow, list, refs: [] };
   }
 
@@ -95,7 +93,7 @@ export function createProjectTransitions(stage, appLink, { continuousZoom = fals
       const newGesture = now - pending.last >= 180;
       pending.last = now;
       const elapsed = now - pending.start;
-      if ((newGesture && elapsed >= 450) || (continuousZoom && elapsed >= 850)) {
+      if (newGesture && elapsed >= 450) {
         navigating = true;
         window.location.assign(prompt.href);
       }

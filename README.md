@@ -46,14 +46,14 @@ The spec is still being built, so version 1 can change.
 
 The app needs code for each type, so this list is fixed.
 
-| `repoType` | Contains | Must declare | Example |
-|---|---|---|---|
-| `project` | `project/project.json`: which viewer, model and dbs to combine | `entrypoints.project` | [Longevity map](https://github.com/swormald/aspectarus-project-longevity-map) |
-| `db-shard` | Data, up to 200 MB | `entrypoints.snapshot` or `.records`, `provides`, `schemas` | [Research sites](https://github.com/swormald/aspectarus-db-longevity-research-sites) |
-| `viewer-3d` | Code that shows data on a 3D scene | `accepts`, `schemas` | [Globe](https://github.com/swormald/aspectarus-viewer-3d-globe) |
-| `viewer-document` | Code that shows documents | `accepts`, `schemas` | [PDF viewer](https://github.com/swormald/aspectarus-viewer-pdf) |
-| `object-3d` | Geometry, such as a GLB model | entrypoints for its files | [Human body](https://github.com/swormald/aspectarus-3d-human-body) |
-| `app` | A website | `entrypoints.home` | This repo |
+| `repoType` | Contains | Must declare |
+|---|---|---|
+| `project` | `project/project.json`: which viewer, model and dbs to combine | `entrypoints.project` |
+| `db-shard` | Data, up to 200 MB | `entrypoints.snapshot` or `.records`, `provides`, `schemas` |
+| `viewer-3d` | Code that shows data on a 3D scene | `accepts`, `schemas` |
+| `viewer-document` | Code that shows documents | `accepts`, `schemas` |
+| `object-3d` | Geometry, such as a GLB model | entrypoints for its files |
+| `app` | A website | `entrypoints.home` |
 
 New viewers don't run in this app automatically: it only runs viewer code that it
 ships with. Dbs, projects and 3D objects load from any repo.
@@ -72,19 +72,10 @@ A format is what connects a db to a viewer. Anyone can define one:
 A db's `snapshot` is a `.json` array or a `.jsonl` file. `records` is a folder with one
 `.json` file per record.
 
-| Format | Defined in |
-|---|---|
-| `aspectarus.geo-sites.v1` | [Research sites](https://github.com/swormald/aspectarus-db-longevity-research-sites/tree/main/schemas) |
-| `aspectarus.part-stats.v1` | [Body part stats](https://github.com/swormald/aspectarus-db-body-part-stats/tree/main/schemas) |
-| `aspectarus.ot-organizations.v1` | [OT organizations](https://github.com/swormald/aspectarus-db-ot-organizations/tree/main/schemas) |
-| `aspectarus.ot-papers.v1` | [OT publications](https://github.com/swormald/aspectarus-db-ot-publications/tree/main/schemas) |
-| `aspectarus.publications.v1` | [Publications](https://github.com/swormald/aspectarus-db-publications/tree/main/schemas) |
-
 ### Projects
 
 `project/project.json` has `schemaVersion: 2` and a `kind`: `scene` (one viewer, one model
-and named `shards`), `collection` (a list of projects) or `document-collection` (a globe
-that leads to papers). Every repo it loads is pinned:
+and named `shards`) or `collection` (a list of projects). Every repo it loads is pinned:
 
 ```json
 {
@@ -96,8 +87,7 @@ that leads to papers). Every repo it loads is pinned:
 ```
 
 An update to a repo therefore can't change your project until you move its pin.
-To link projects in the same repo, use a relative path without a `revision`, as the
-[demo collection](https://github.com/swormald/aspectarus-project-demo) does.
+To link projects in the same repo, use a relative path without a `revision`.
 
 ### Checks
 
@@ -145,7 +135,7 @@ Node 20 or newer is required.
 | `scripts/validate`, `.github/workflows/publish.yml` | The check and the publish workflow other repos call |
 | `assets/brand` | Logos |
 
-`apps/web/lock.json` pins the home project, the demos and the four viewers the app
+`apps/web/lock.json` pins the home project, the demos and the two viewers the app
 includes. `npm run dev` and `npm run build` download the viewer source from those pins
 into `src/viewers/`. To release a change in another repo, push it, move the pin in the
 project that uses it, then move the project's or viewer's pin in `lock.json`.

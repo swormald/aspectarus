@@ -8,11 +8,11 @@ function repositoryUrl(url) {
   return new URL('.', url);
 }
 
-export function showViewerHeader({ projectTitle, projectUrl, latestProjectUrl, viewer, fallback }) {
+export function showViewerHeader({ projectTitle, projectUrl, viewer }) {
   const header = document.querySelector('.panel-header');
   const brand = header.querySelector('.viewer-identity');
   const { entry, url } = viewer;
-  const title = entry.displayName || fallback || entry.name;
+  const title = entry.displayName || entry.name;
   brand.querySelector('.viewer-name').textContent = title;
 
   const link = brand.querySelector('.viewer-brand-link');
@@ -30,9 +30,6 @@ export function showViewerHeader({ projectTitle, projectUrl, latestProjectUrl, v
   const menu = header.querySelector('.viewer-project-menu');
   menu.querySelector('summary').textContent = projectTitle;
   menu.querySelector('.viewer-project-link').href = repositoryUrl(projectUrl);
-  const latest = menu.querySelector('.viewer-latest-project');
-  latest.hidden = !latestProjectUrl;
-  if (latestProjectUrl) latest.href = latestProjectUrl;
   menu.querySelector('.viewer-project-actions').append(document.querySelector('#open-repo'));
   menu.hidden = false;
 }

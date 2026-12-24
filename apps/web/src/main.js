@@ -14,15 +14,6 @@ const status = document.querySelector('#map-status');
 const dialog = document.querySelector('#repo-dialog');
 const repoInput = document.querySelector('#repo-url');
 document.querySelector('#body-demo-link').href = appLink(page, lock.bodyDemo);
-const otManifest = 'https://raw.githubusercontent.com/swormald/aspectarus-project-ot-research/main/manifest.json';
-// This page, showing the current version of the OT project.
-function latestOt() {
-  const link = new URL(page);
-  link.searchParams.set('repo', otManifest);
-  return link;
-}
-const otProjectId = 'dd435653-e631-50ed-a31b-0c9b63d63520';
-document.querySelector('#ot-research-link').href = '?repo=' + encodeURIComponent(otManifest);
 document.querySelector('#project-demo-link').href =
   '?repo=https://github.com/swormald/aspectarus-project-demo';
 const initialCamera = { lat: 27, lng: -77, altitude: 1.75 };
@@ -81,13 +72,8 @@ async function openProject(url, entry) {
   if (expectedId && project.id !== expectedId) throw new Error('Unexpected project UUID.');
   const title = project.name || 'Aspectarus project';
   const configUrl = webUrl(project.entrypoints.project, url);
-  const config = await readJson(configUrl, url.href === otManifest ? { cache: 'no-cache' } : undefined);
+  const config = await readJson(configUrl);
   if (config.schemaVersion !== 2) throw new Error('Unsupported project configuration version.');
-  if (config.kind === 'document-collection') {
-    const { openDocumentProject } = await import('./document-project.js');
-    const latestProjectUrl = project.id === otProjectId && /\/[\da-f]{40}\//.test(url.pathname) ? latestOt() : undefined;
-    return openDocumentProject(config, configUrl, page, { title, projectUrl: url, latestProjectUrl, showGlobe });
-  }
   if (config.kind === 'collection') {
     openCollection(config, title, configUrl, page);
     return;
