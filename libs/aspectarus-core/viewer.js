@@ -53,7 +53,7 @@ export async function mountViewer(container, { manifest, url }, { data, selected
       else if ('select' in message) onSelect(message.select);
     };
     // The frame's origin is opaque, so it can't be named here.
-    frame.contentWindow.postMessage({ code, css, data: accepted(data), selected }, '*', [port2]);
+    frame.contentWindow.postMessage({ code, css, url: new URL(module, url).href, data: accepted(data), selected }, '*', [port2]);
   }).catch(error => {
     frame.remove();
     throw error;

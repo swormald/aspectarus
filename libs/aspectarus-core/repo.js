@@ -26,7 +26,7 @@ export async function openPin({ id, revision, manifest: url }) {
   return repo;
 }
 
-// Opens every repo in uses: { earth: repo, ... }.
+// Opens every repo in uses: { globe: repo, ... }.
 export async function openUses({ manifest }) {
   return Object.fromEntries(await Promise.all(
     Object.entries(manifest.uses ?? {}).map(async ([name, pin]) => [name, await openPin(pin)]),

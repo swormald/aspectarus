@@ -68,7 +68,7 @@ The name is only for people. The software reads the manifest.
   },
   "app": { "home": "app/index.html" },
   "uses": {
-    "earth": {
+    "globe": {
       "id": "<the id in that repo's manifest>",
       "revision": "<full commit SHA>",
       "manifest": "https://raw.githubusercontent.com/<owner>/<repo>/<full commit SHA>/manifest.json"
@@ -100,7 +100,8 @@ relative to `records.json`.
 `viewer.js` is one self-contained ES module:
 
 ```js
-export function mount(container, { data, selected, onSelect }) {
+export function mount(container, { url, data, selected, onSelect }) {
+  // url:      the address of viewer.js. Use it to load other files in viewer/.
   // data:     [{ format, url, records }], one for each format. File links are relative to url.
   // selected: the id of the record to mark at the start, if there is one.
   // onSelect: call it with an id when the user picks a record.

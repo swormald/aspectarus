@@ -40,7 +40,7 @@
       "additionalProperties": false,
       "properties": {
         "module": {
-          "description": "One self-contained ES module that exports mount(container, { data, selected, onSelect }).",
+          "description": "One self-contained ES module that exports mount(container, { url, data, selected, onSelect }).",
           "type": "string",
           "pattern": "^viewer/.+\\.js$"
         },
