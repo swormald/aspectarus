@@ -1,0 +1,11 @@
+name: Build an Aspectarus site
+description: Copies the repo to _site/ and gives it a home page.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        mkdir _site
+        git archive HEAD | tar -x -C _site
+        rm -rf _site/.github
+        node "$GITHUB_ACTION_PATH/home-page.js" _site

@@ -21,18 +21,17 @@ jobs:
         with:
           node-version: '24'
       - uses: swormald/aspectarus/scripts/validate@v1
-      # A repo with a package-lock.json builds to dist/. Any other repo is published as it is, with site/ on top.
-      - run: |
-          if test -f package-lock.json; then
-            npm ci
-            npm run build
-            mv dist _site
-          else
-            mkdir _site
-            git archive HEAD | tar -x -C _site
-            rm -rf _site/.github _site/site
-            cp -R site/. _site/
+      # A viewer that is bundled from npm packages commits the bundle. Check that it matches its source.
+      - if: hashFiles('package-lock.json') != ''
+        run: |
+          npm ci
+          npm run build
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::Run npm run build and commit the result."
+            exit 1
           fi
+      - uses: swormald/aspectarus/scripts/site@v1
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

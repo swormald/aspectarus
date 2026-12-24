@@ -1,59 +1,99 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://swormald.github.io/aspectarus/schema/v1/manifest.schema.json",
-  "title": "Aspectarus repository manifest, version 1",
-  "description": "manifest.json at the root of every Aspectarus repo.",
+  "title": "Aspectarus manifest, version 1",
+  "description": "manifest.json at the root of every Aspectarus repo. A repo has any of three components: a db, a viewer and an app.",
   "type": "object",
-  "required": ["schemaVersion", "id", "repoType", "entrypoints"],
+  "required": ["schemaVersion", "id", "name"],
+  "anyOf": [{ "required": ["db"] }, { "required": ["viewer"] }, { "required": ["app"] }],
+  "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
     "schemaVersion": { "description": "Version of this manifest format.", "const": 1 },
     "id": {
       "description": "A UUID that identifies the repo. Generate it once and never change it, even if the repo is renamed or moved.",
-      "type": "string",
-      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
-    },
-    "repoType": {
-      "description": "What the repo is. The app needs code for each type, so this list is closed.",
-      "enum": ["app", "project", "db-shard", "viewer-3d", "viewer-document", "object-3d"]
+      "$ref": "#/$defs/uuid"
     },
     "name": { "description": "Human-readable name.", "type": "string", "minLength": 1 },
-    "displayName": { "description": "Viewers only: the title shown in the app header, if it differs from name.", "type": "string", "minLength": 1 },
-    "entrypoints": {
-      "description": "Named files the repo publishes, relative to this manifest. A project has project. A db has snapshot (a .json array or .jsonl file) or records (a folder with one .json file per record).",
+    "description": { "description": "One sentence about the repo.", "type": "string", "minLength": 1 },
+    "db": {
+      "description": "Data. The db/ folder contains no code and depends on nothing.",
       "type": "object",
-      "additionalProperties": { "type": "string", "minLength": 1 }
+      "required": ["records", "provides"],
+      "additionalProperties": false,
+      "properties": {
+        "records": {
+          "description": "A JSON array of records. Each record has a unique id.",
+          "type": "string",
+          "pattern": "^db/.+\\.json$"
+        },
+        "provides": {
+          "description": "The formats that every record follows, and the schema of each.",
+          "$ref": "#/$defs/formats"
+        }
+      }
     },
-    "provides": {
-      "description": "Dbs only: the formats every record in this db follows.",
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
-      "items": { "$ref": "#/$defs/formatId" }
-    },
-    "accepts": {
-      "description": "Viewers only: the formats this viewer can show.",
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
-      "items": { "$ref": "#/$defs/formatId" }
-    },
-    "schemas": {
-      "description": "Where to find the JSON Schema of each format in provides or accepts: a path in this repo, or a commit-pinned URL if another repo defines the format. Each schema describes one record.",
+    "viewer": {
+      "description": "Code that shows data. It is handed its records and never changes them.",
       "type": "object",
-      "propertyNames": { "$ref": "#/$defs/formatId" },
-      "additionalProperties": { "type": "string", "minLength": 1 }
+      "required": ["module", "accepts"],
+      "additionalProperties": false,
+      "properties": {
+        "module": {
+          "description": "One self-contained ES module that exports mount(container, { data, selected, onSelect }).",
+          "type": "string",
+          "pattern": "^viewer/.+\\.js$"
+        },
+        "stylesheet": { "type": "string", "pattern": "^viewer/.+\\.css$" },
+        "icon": { "type": "string", "pattern": "^viewer/.+\\.svg$" },
+        "accepts": {
+          "description": "The formats this viewer can show, and the schema of each.",
+          "$ref": "#/$defs/formats"
+        }
+      }
     },
-    "format": {
-      "description": "3D objects only: how the model file is organised.",
-      "$ref": "#/$defs/formatId"
+    "app": {
+      "description": "A web page that combines viewers with logic that changes state.",
+      "type": "object",
+      "required": ["home"],
+      "additionalProperties": false,
+      "properties": {
+        "home": { "type": "string", "pattern": "^app/.+\\.html$" }
+      }
+    },
+    "uses": {
+      "description": "Other repos the app uses, each pinned to one commit.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "revision", "manifest"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "The id in the other repo's manifest.", "$ref": "#/$defs/uuid" },
+          "revision": { "description": "A full commit SHA.", "type": "string", "pattern": "^[0-9a-f]{40}$" },
+          "manifest": {
+            "description": "The URL of the other repo's manifest at that commit.",
+            "type": "string",
+            "pattern": "^https://.+/[0-9a-f]{40}/(.+/)?manifest\\.json$"
+          }
+        }
+      }
     }
   },
   "$defs": {
-    "formatId": {
-      "description": "publisher.name.vN, where publisher is the GitHub account that defines the format.",
+    "uuid": {
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+\\.v[1-9][0-9]*$"
+      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
+    },
+    "formats": {
+      "description": "Maps a format to its JSON Schema, which describes one record. The schema is a path in this repo, or a URL with a full commit SHA if another repo defines the format. A format is named publisher.name.vN, where publisher is the GitHub account that defines it.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9][a-z0-9-]*)+\\.v[1-9][0-9]*$" },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^((db|viewer)/.+\\.json|https://.+/[0-9a-f]{40}/.+\\.json)$"
+      }
     }
   }
 }

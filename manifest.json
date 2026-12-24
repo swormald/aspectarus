@@ -2,9 +2,7 @@
   "$schema": "https://swormald.github.io/aspectarus/schema/v1/manifest.schema.json",
   "schemaVersion": 1,
   "id": "bc7fb855-6835-5d46-aa23-cb7f28df7a24",
-  "repoType": "app",
   "name": "Aspectarus",
-  "entrypoints": {
-    "home": "index.html"
-  }
+  "description": "Find and open dbs, viewers and apps that anyone can publish.",
+  "app": { "home": "app/index.html" }
 }

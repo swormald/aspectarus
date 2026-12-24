@@ -1,14 +1,15 @@
 {
   "name": "aspectarus",
   "private": true,
-  "workspaces": [
-    "libs/*",
-    "apps/web"
-  ],
+  "type": "module",
+  "workspaces": ["libs/*"],
   "scripts": {
-    "build": "npm run build -w apps/web",
-    "dev": "npm run dev -w apps/web",
-    "directory": "node apps/web/scripts/build-directory.js",
+    "build": "esbuild libs/aspectarus-core/index.js --bundle --format=esm --minify --outfile=v1/core.js",
+    "directory": "node scripts/build-directory.js",
+    "dev": "npm run directory && npm run build -- --servedir=.",
     "validate": "node libs/aspectarus-core/cli.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }

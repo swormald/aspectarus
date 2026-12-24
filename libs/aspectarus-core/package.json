@@ -1,13 +1,13 @@
 {
   "name": "@aspectarus/core",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.js",
-    "./validate": "./validate.js"
+    ".": "./index.js"
   },
   "dependencies": {
-    "@cfworker/json-schema": "^4.2.0"
+    "@cfworker/json-schema": "^4.2.0",
+    "es-module-lexer": "^1.7.0"
   }
 }

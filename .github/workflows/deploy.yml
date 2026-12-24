@@ -1,0 +1,40 @@
+name: Deploy Aspectarus
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *' # Refreshes directory.json daily.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: ./scripts/validate
+      - run: npm ci
+      - uses: ./scripts/site
+      - name: Add the library, the manifest schema and the directory
+        run: |
+          npm run build
+          npm run directory
+          cp -R v1 directory.json libs/aspectarus-core/schema _site/
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: pages

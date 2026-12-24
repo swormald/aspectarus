@@ -5,11 +5,9 @@
   </picture>
 </h1>
 
-An interactive globe of longevity clinics, companies, and research centers.
+Aspectarus finds and opens dbs, viewers and apps that anyone can publish from their own GitHub repo.
 
-[Style guide](docs/style-guide.md)
-
-[Directory criteria](docs/directory.md) · [Publish your own repo](#publish-your-own-repo)
+[Open Aspectarus](https://swormald.github.io/aspectarus/) · [Start from the template](https://github.com/swormald/aspectarus-template)
 
 ## Publish your own repo
 
@@ -17,11 +15,34 @@ An Aspectarus repo is a public GitHub repo with a `manifest.json` at its root.
 Nobody has to approve it:
 
 1. Create a repo from the [template](https://github.com/swormald/aspectarus-template)
-   and copy the example manifest for your repo type.
+   and delete the folders you don't need.
 2. Put a new UUID in `id` (run `uuidgen`). Keep it forever, even if the repo moves.
 3. Push. The `validate` step in the workflow tells you what to fix.
-4. Add the GitHub topic `aspectarus-repo`. The repo appears in
-   [directory.json](https://swormald.github.io/aspectarus/directory.json) within a day.
+4. Add the GitHub topic `aspectarus-repo`. The repo appears in the
+   [directory](https://swormald.github.io/aspectarus/) within a day.
+
+### Folders
+
+A repo has any of three components, each in its own folder:
+
+```text
+aspectarus-<kind>-<name>/
+├── manifest.json
+├── README.md
+├── .github/workflows/publish.yml
+├── db/       records.json, schemas/
+├── viewer/   viewer.js, style.css, icon.svg, index.html
+└── app/      index.html, app.js, style.css
+```
+
+| Folder | What it does | What it may use |
+|---|---|---|
+| `db/` | Holds data, up to 200 MB. No code. | Nothing |
+| `viewer/` | Shows data. Never loads or changes records itself. | The formats it accepts |
+| `app/` | Combines viewers with logic that changes state | Any db or viewer, in the repo or in `uses` |
+
+Name the repo after its main job: `aspectarus-db-…`, `aspectarus-viewer-…` or `aspectarus-app-…`.
+The name is only for people. The software reads the manifest.
 
 ### Manifest
 
@@ -30,79 +51,83 @@ Nobody has to approve it:
   "$schema": "https://swormald.github.io/aspectarus/schema/v1/manifest.schema.json",
   "schemaVersion": 1,
   "id": "7d0f7c1e-3f0b-4c55-9a53-0f6a5a1f1c11",
-  "repoType": "db-shard",
-  "name": "Soil samples",
-  "entrypoints": { "snapshot": "data/samples.json" },
-  "provides": ["alice.soil-samples.v1"],
-  "schemas": { "alice.soil-samples.v1": "schemas/soil-samples.v1.schema.json" }
+  "name": "Soil map",
+  "db": {
+    "records": "db/records.json",
+    "provides": { "alice.soil-samples.v1": "db/schemas/soil-samples.v1.schema.json" }
+  },
+  "viewer": {
+    "module": "viewer/viewer.js",
+    "stylesheet": "viewer/style.css",
+    "icon": "viewer/icon.svg",
+    "accepts": { "alice.soil-samples.v1": "db/schemas/soil-samples.v1.schema.json" }
+  },
+  "app": { "home": "app/index.html" },
+  "uses": {
+    "earth": {
+      "id": "<the id in that repo's manifest>",
+      "revision": "<full commit SHA>",
+      "manifest": "https://raw.githubusercontent.com/<owner>/<repo>/<full commit SHA>/manifest.json"
+    }
+  }
 }
 ```
 
-The [manifest schema](libs/aspectarus-core/schema/v1/manifest.schema.json)
-describes every field, and `$schema` gives you autocomplete in most editors.
-The spec is still being built, so version 1 can change.
-
-### Repo types
-
-The app needs code for each type, so this list is fixed.
-
-| `repoType` | Contains | Must declare |
-|---|---|---|
-| `project` | `project/project.json`: which viewer, model and dbs to combine | `entrypoints.project` |
-| `db-shard` | Data, up to 200 MB | `entrypoints.snapshot` or `.records`, `provides`, `schemas` |
-| `viewer-3d` | Code that shows data on a 3D scene | `accepts`, `schemas` |
-| `viewer-document` | Code that shows documents | `accepts`, `schemas` |
-| `object-3d` | Geometry, such as a GLB model | entrypoints for its files |
-| `app` | A website | `entrypoints.home` |
-
-New viewers don't run in this app automatically: it only runs viewer code that it
-ships with. Dbs, projects and 3D objects load from any repo.
+Include `db`, `viewer` and `app` only if the repo has them. The
+[manifest schema](libs/aspectarus-core/schema/v1/manifest.schema.json) describes every
+field, and `$schema` gives you autocomplete in most editors. A repo in `uses` is pinned
+to one commit, so an update to it can't change your app until you move the pin.
 
 ### Formats
 
-A format is what connects a db to a viewer. Anyone can define one:
+A format connects a db to a viewer. Anyone can define one:
 
-- **Name:** `publisher.name.vN`, where `publisher` is your GitHub account, such as
-  `alice.soil-samples.v1`. A breaking change gets a new `vN`.
-- **Definition:** a [JSON Schema](https://json-schema.org) that describes **one record**,
-  stored under `schemas/` in the db repo that defines the format.
-- **Use:** a db lists the format in `provides` and a viewer in `accepts`. Both say where the
-  schema is in `schemas`. To use another repo's format, link to its schema at a full commit SHA.
+- **Name:** `publisher.name.vN`, where `publisher` is your GitHub account. A breaking
+  change gets a new `vN`.
+- **Definition:** a [JSON Schema](https://json-schema.org) that describes **one record**.
+- **Use:** a db lists it in `provides` and a viewer in `accepts`, with the path of the schema.
+  To use another repo's format, link to its schema at a full commit SHA.
 
-A db's `snapshot` is a `.json` array or a `.jsonl` file. `records` is a folder with one
-`.json` file per record.
+`records.json` is one JSON array. Every record has a unique `id`. Links to files are
+relative to `records.json`.
 
-### Projects
+### Viewers
 
-`project/project.json` has `schemaVersion: 2` and a `kind`: `scene` (one viewer, one model
-and named `shards`) or `collection` (a list of projects). A scene
-can also link to `subprojects`, `parents`, `projectLinks` and `databases`. Every repo it loads is pinned:
+`viewer.js` is one self-contained ES module:
 
-```json
-{
-  "id": "4c313a31-28ab-5f57-bdfc-415df9143310",
-  "repoType": "db-shard",
-  "revision": "<full commit SHA>",
-  "manifest": "https://raw.githubusercontent.com/<owner>/<repo>/<full commit SHA>/manifest.json"
+```js
+export function mount(container, { data, selected, onSelect }) {
+  // data:     [{ format, url, records }], one for each format. File links are relative to url.
+  // selected: the id of the selected record, if there is one.
+  // onSelect: call it with an id when the user picks a record.
+  return {
+    update({ data, selected }) {}, // Only the fields that changed.
+  };
 }
 ```
 
-An update to a repo therefore can't change your project until you move its pin.
-To link projects in the same repo, use a relative path without a `revision`.
+A viewer always runs in a sandboxed frame. It can't reach the page, its cookies or its
+storage, so it's safe to open one from anybody. If it needs npm packages, bundle them into
+`viewer.js` with `npm run build` and commit the result. `viewer/index.html` is a demo.
 
-### Checks
+### Apps
 
-The same checks run in your repo's CI and in the app when it loads a repo:
+An app is a normal web page. The shared library loads and checks everything it uses:
 
-| Check | CI | App |
-|---|---|---|
-| The manifest matches the manifest schema | ✓ | ✓ |
-| Each record matches the schema of its format | ✓ | ✓ |
-| Pinned repos exist and have the expected UUID and type | ✓ | ✓ |
-| The db provides a format the viewer accepts | | ✓ |
-| Entrypoint files exist, ids are unique, and `data/` is under 200 MB | ✓ | |
+```js
+import { createState, loadDb, mountViewer, openManifest, openUses }
+  from 'https://swormald.github.io/aspectarus/v1/core.js';
 
-The template's workflow validates and publishes your repo in one step:
+const { globe, sites } = await openUses(await openManifest(new URL('../manifest.json', document.baseURI)));
+const state = createState({ site: undefined });
+const viewer = await mountViewer(document.querySelector('#map'), globe, {
+  data: await loadDb(sites),
+  onSelect: site => state.set({ site }),
+});
+state.subscribe(({ site }) => viewer.update({ selected: site }));
+```
+
+### Publishing
 
 ```yaml
 jobs:
@@ -110,45 +135,41 @@ jobs:
     uses: swormald/aspectarus/.github/workflows/publish.yml@v1
 ```
 
-To only validate, add `- uses: swormald/aspectarus/scripts/validate@v1` after `actions/checkout`.
+This validates the repo and publishes its files on GitHub Pages. The home page is `app/`,
+else the demo in `viewer/`, else a page about the db. Every repo therefore opens on its own
+page and in Aspectarus. To only validate, use `swormald/aspectarus/scripts/validate@v1`.
+
+| Check | CI | On load |
+|---|---|---|
+| The manifest matches the manifest schema | ✓ | ✓ |
+| Each record matches the schema of its format | ✓ | ✓ |
+| Repos in `uses` exist and have the expected id | ✓ | ✓ |
+| The viewer accepts a format the db provides | | ✓ |
+| Files exist, ids are unique, `db/` has no code, `viewer.js` is self-contained | ✓ | |
 
 ## Rules
 
 - **No redirects or compatibility code.** When something is renamed, moved or changed,
   update everything that uses it and delete the old version. Don't leave redirects,
   aliases, stub repos or fallbacks for old formats.
+- **This repo doesn't name the repos that depend on it.** It finds them by topic.
 
-## Develop this app
+## Develop this repo
 
 ```sh
 npm ci
-npm run dev
-npm run build
+npm run dev                        # then open http://localhost:8000/app/
 npm run validate -- ../some-repo   # the CI check, on a local checkout
 ```
 
-Node 20 or newer is required.
+Node 24 is required.
 
 | Folder | Contents |
 |---|---|
-| `apps/web` | The app |
-| `libs/aspectarus-core` | The manifest schema, validator and loader, shared by the app and CI |
-| `scripts/validate`, `.github/workflows/publish.yml` | The check and the publish workflow other repos call |
+| `app` | The page that lists and opens repos |
+| `libs/aspectarus-core` | The manifest schema, loader, viewer sandbox and state, published as `v1/core.js` |
+| `scripts` | The CI steps other repos use, and the script that writes `directory.json` |
 | `assets/brand` | Logos |
 
-`apps/web/lock.json` pins the home project, the demos and the four viewers the app
-includes. `npm run dev` and `npm run build` download the viewer source from those pins
-into `src/viewers/`. To release a change in another repo, push it, move the pin in the
-project that uses it, then move the project's or viewer's pin in `lock.json`.
-
-The app always runs its own copy of a viewer, so a project keeps working when the app
-moves to a newer version of that viewer.
-
-When you change `libs/aspectarus-core`, `scripts/validate` or `publish.yml`, move the `v1` tag
-to the new commit. Every repo's CI uses that tag.
-
-### Linking a model to stats
-
-A model with `format: "aspectarus.glb-parts.v1"` has a `parts.json` that maps a UUID to
-each named node in the GLB. The app joins `partId` in a stats db to `id` in `parts.json`.
-Keep the UUID when you update a mesh.
+After a change to `libs/`, `scripts/` or `publish.yml`, move the `v1` tag to the new
+commit. Every repo's CI uses that tag.

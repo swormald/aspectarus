@@ -1,4 +1,4 @@
-// Lists every public GitHub repo with the aspectarus-repo topic and a valid manifest in dist/directory.json.
+// Lists every public GitHub repo with the aspectarus-repo topic and a valid manifest in directory.json.
 import { writeFile } from 'node:fs/promises';
 import { manifestErrors } from '@aspectarus/core';
 
@@ -18,21 +18,26 @@ const byId = new Map();
 // Oldest first, so a copy that kept the original's id cannot replace it.
 for (const repo of found.sort((a, b) => a.created_at.localeCompare(b.created_at))) {
   if (repo.is_template) continue;
-  const manifest = `https://raw.githubusercontent.com/${repo.full_name}/${repo.default_branch}/manifest.json`;
+  const url = `https://raw.githubusercontent.com/${repo.full_name}/${repo.default_branch}/manifest.json`;
   try {
-    const response = await fetch(manifest);
+    const response = await fetch(url);
     if (!response.ok) throw new Error(`no manifest.json (HTTP ${response.status})`);
-    const entry = await response.json();
-    const [error] = manifestErrors(entry);
+    const manifest = await response.json();
+    const [error] = manifestErrors(manifest);
     if (error) throw new Error(error);
-    if (byId.has(entry.id)) throw new Error(`same id as ${byId.get(entry.id).repo}`);
-    const { id, repoType, name = repo.name, provides, accepts } = entry;
-    byId.set(id, { id, repoType, name, repo: repo.html_url, manifest, provides, accepts });
+    if (byId.has(manifest.id)) throw new Error(`same id as ${byId.get(manifest.id).repo}`);
+    const { id, name, description, db, viewer, app } = manifest;
+    byId.set(id, {
+      id, name, description, repo: repo.html_url, manifest: url,
+      provides: db && Object.keys(db.provides),
+      accepts: viewer && Object.keys(viewer.accepts),
+      app: app && true,
+    });
   } catch (error) {
     console.log(`Skipped ${repo.full_name}: ${error.message}`);
   }
 }
 
-const repos = [...byId.values()].sort((a, b) => a.repoType.localeCompare(b.repoType) || a.name.localeCompare(b.name));
-await writeFile(new URL('../dist/directory.json', import.meta.url), JSON.stringify({ schemaVersion: 1, repos }, null, 2) + '\n');
+const repos = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+await writeFile('directory.json', JSON.stringify({ schemaVersion: 1, repos }, null, 2) + '\n');
 console.log(`Listed ${repos.length} repos.`);
