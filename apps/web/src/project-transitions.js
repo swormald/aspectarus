@@ -27,13 +27,6 @@ async function warmProject(ref, signal, budget) {
   const json = async url => JSON.parse(await (await read(url, 1024 * 1024)).text());
   let manifestUrl = ref.url;
   let entry = await json(manifestUrl);
-  if (entry.repoType === 'redirect') {
-    const { target } = entry;
-    if (target?.id !== ref.id || target.repoType !== 'project' || !/^[a-f0-9]{40}$/.test(target.revision)) return;
-    manifestUrl = webUrl(target.manifest, manifestUrl);
-    if (!manifestUrl.pathname.includes(`/${target.revision}/`)) return;
-    entry = await json(manifestUrl);
-  }
   if (entry.id !== ref.id || entry.repoType !== 'project') return;
   const configUrl = webUrl(entry.entrypoints.project, manifestUrl);
   const config = await json(configUrl);

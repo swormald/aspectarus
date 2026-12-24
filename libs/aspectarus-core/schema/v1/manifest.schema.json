@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://swormald.github.io/aspectarus/schema/v1/manifest.schema.json",
   "title": "Aspectarus repository manifest, version 1",
-  "description": "manifest.json at the root of every Aspectarus repo. Fields may be added to v1, but never removed or made stricter.",
+  "description": "manifest.json at the root of every Aspectarus repo.",
   "type": "object",
   "required": ["schemaVersion", "id", "repoType", "entrypoints"],
   "properties": {

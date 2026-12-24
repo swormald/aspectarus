@@ -40,7 +40,7 @@ Nobody has to approve it:
 
 The [manifest schema](libs/aspectarus-core/schema/v1/manifest.schema.json)
 describes every field, and `$schema` gives you autocomplete in most editors.
-Version 1 can gain optional fields, but a manifest that is valid today stays valid.
+The spec is still being built, so version 1 can change.
 
 ### Repo types
 
@@ -121,6 +121,12 @@ jobs:
 
 To only validate, add `- uses: swormald/aspectarus/scripts/validate@v1` after `actions/checkout`.
 
+## Rules
+
+- **No redirects or compatibility code.** When something is renamed, moved or changed,
+  update everything that uses it and delete the old version. Don't leave redirects,
+  aliases, stub repos or fallbacks for old formats.
+
 ## Develop this app
 
 ```sh
@@ -155,9 +161,3 @@ to the new commit. Every repo's CI uses that tag.
 A model with `format: "aspectarus.glb-parts.v1"` has a `parts.json` that maps a UUID to
 each named node in the GLB. The app joins `partId` in a stats db to `id` in `parts.json`.
 Keep the UUID when you update a mesh.
-
-### Stable links
-
-`manifest.json` can be replaced by a redirect: `repoType: "redirect"` and a `target` with
-the `id`, `repoType`, `revision` and `manifest` of a pinned repo.
-[Example](https://swormald.github.io/aspectarus-3d-human-body/heart/latest.json)

@@ -1,5 +1,5 @@
 import lock from '../lock.json';
-import { manifest, readJson, repoManifestUrl, resolveRepoManifest, webUrl } from '@aspectarus/core';
+import { manifest, readJson, repoManifestUrl, webUrl } from '@aspectarus/core';
 import { loadEarth, loadSites, ownViewer } from './data.js';
 import { appLink, loadGlobeProject } from './project.js';
 import { showRepo, showTable } from './repo-browser.js';
@@ -85,7 +85,7 @@ async function openProject(url, entry) {
   if (config.schemaVersion !== 2) throw new Error('Unsupported project configuration version.');
   if (config.kind === 'document-collection') {
     const { openDocumentProject } = await import('./document-project.js');
-    const latestProjectUrl = project.id === otProjectId && url.href !== otManifest ? latestOt() : undefined;
+    const latestProjectUrl = project.id === otProjectId && /\/[\da-f]{40}\//.test(url.pathname) ? latestOt() : undefined;
     return openDocumentProject(config, configUrl, page, { title, projectUrl: url, latestProjectUrl, showGlobe });
   }
   if (config.kind === 'collection') {
@@ -114,12 +114,8 @@ async function start() {
   }
 
   repoInput.value = input;
-  const requested = repoManifestUrl(input, page);
-  if (requested.href === 'https://swormald.github.io/aspectarus-project-ot-research/manifest.json') {
-    window.location.replace(latestOt());
-    return;
-  }
-  const { entry, url } = await resolveRepoManifest(requested);
+  const url = repoManifestUrl(input, page);
+  const entry = await manifest(url);
   const title = entry.name || entry.repoType;
   document.title = `${title} · Aspectarus`;
 
@@ -165,8 +161,8 @@ async function start() {
         break;
       }
       if (entry.id !== lock.viewers.globe.id) throw new Error('This viewer is not included in Aspectarus.');
-      const url = new URL(lock.demoSites);
-      const data = await loadSites([{ entry: await manifest(url, 'db-shard'), url }], await ownViewer('globe'));
+      const sitesUrl = new URL(lock.demoSites);
+      const data = await loadSites([{ entry: await manifest(sitesUrl, 'db-shard'), url: sitesUrl }], await ownViewer('globe'));
       showGlobe({ ...data, sites: data.sites.slice(0, 5), ...await earthScene(new URL(lock.earth)) });
       break;
     }
