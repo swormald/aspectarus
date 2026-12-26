@@ -101,22 +101,42 @@ A format connects a db to a viewer. Anyone can define one:
 `records.json` is one JSON array. Every record has a unique `id`. Links to files are
 relative to `records.json`.
 
+### Sidebar
+
+Aspectarus has one sidebar for every db: the records, a search, and the details of the selected record. Dbs,
+viewers and apps have no code for it. A record is called by its `name`, `title` or `label`. If it has
+`parts`, a list of `{ id, label }`, they are under it in the list.
+
+A db can say in its manifest which fields to show. Without that, the details show them all:
+
+```json
+"db": {
+  "note": ["authors", "year"],
+  "details": { "authors": "Authors", "year": "Year", "source.license": "License" }
+}
+```
+
+`note` is the line under each name in the list. `details` gives the fields in order, each with a label.
+`source.license` is the field `license` in `source`.
+
 ### Viewers
 
 `viewer.js` is one self-contained ES module:
 
 ```js
-export function mount(container, { url, data, selected, view, onSelect, onView }) {
+export function mount(container, { url, data, selected, part, view, onSelect, onView }) {
   // url:      the address of viewer.js. Use it to load other files in viewer/.
   // data:     [{ format, url, records }], one for each format. File links are relative to url.
   // selected: the id of the record to mark at the start, if there is one.
   // view:     where to start, if there is a place to return to.
-  // onSelect: call it with an id when the user picks a record.
+  // part:     the id of the part of that record to mark, if there is one.
+  // onSelect: call it with the id of a record, and maybe of a part, when the user picks one. A viewer that
+  //           always shows a record also calls it at the start, if it wasn't told which.
   // onView:   call it with { zoom, ... } when the view moves, and once before mount returns. Every
   //           viewer that zooms has to, so scrolling on can lead to the next place.
   return {
     // Gets only the fields that changed. Move to the selected record; null clears the selection.
-    update({ data, selected, view }) {},
+    update({ data, selected, part, view }) {},
   };
 }
 ```
@@ -142,7 +162,8 @@ and `--inset-right` are the space that callouts take. Use them as padding.
 
 ### Apps
 
-An app is a normal web page. It opens a **stage**, which shows a place, and adds its own logic around it:
+An app is a web page of its own. It opens a **stage**, which shows a place with the sidebar, the ruler and the
+callouts, and can add its own logic around it:
 
 ```js
 import { openManifest, openStage } from 'https://swormald.github.io/aspectarus/v1/core.js';
@@ -150,14 +171,16 @@ import { openManifest, openStage } from 'https://swormald.github.io/aspectarus/v
 const repo = await openManifest(new URL('../manifest.json', document.baseURI));
 const stage = await openStage(document.querySelector('#stage'), repo, {
   place: { dbs: ['sites'], viewer: 'globe/light' },
-  onChange: ({ place, records }) => { /* update the rest of the page */ },
+  header: document.querySelector('header'),        // optional, for the top of the sidebar
+  onChange: ({ place, records, search }) => { /* update the rest of the page */ },
 });
 stage.go({ record: 'raleigh' });                   // move: give only the fields that change
 stage.filter(record => record.type === 'Clinic');  // show some of the records
 ```
 
 `sites` and `globe` are names from `uses`, `globe/light` is the viewer `light` in `globe`, and `self` is
-the repo itself. Without a `place`, the stage starts where the first link does.
+the repo itself. Without a `place`, the stage starts where the first link does. In a place without a `viewer`,
+the records are in a table.
 
 ### References
 
@@ -235,7 +258,8 @@ taken, `serve` prints another one. The browser can ask whether the page may reac
 
 ## Rules
 
-- **Only Aspectarus runs viewers.** An app shows them on Aspectarus's stage. No page mounts one itself.
+- **Only Aspectarus runs viewers,** and only it has the sidebar, the ruler and the callouts. An app shows viewers
+  on Aspectarus's stage. A viewer only draws the data, with at most a few tools on top.
 - **No redirects or compatibility code.** When something is renamed, moved or changed,
   update everything that uses it and delete the old version. Don't leave redirects,
   aliases, stub repos or fallbacks for old formats.
@@ -254,7 +278,7 @@ Node 24 is required.
 | Folder | Contents |
 |---|---|
 | `app` | The page that lists and opens repos |
-| `libs/aspectarus-core` | The schemas, loader, viewer sandbox and stage, published as `v1/core.js` |
+| `libs/aspectarus-core` | The schemas, loader, viewer sandbox, stage and sidebar, published as `v1/core.js` |
 | `scripts` | The CI steps other repos use, and the script that writes `directory.json` |
 | `assets/brand` | Logos |
 

@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { init, parse } from 'es-module-lexer';
 import { referenceErrors } from './references.js';
+import { fieldOf } from './records.js';
 import { load, manifestErrors, openPin } from './repo.js';
 import { checker, recordErrors } from './validate.js';
 
@@ -69,7 +70,7 @@ async function loadSchemas(label, formats) {
   return schemas.filter(Boolean);
 }
 
-async function checkDb({ records: path, provides }) {
+async function checkDb({ records: path, provides, note = [], details = {} }) {
   const schemas = await loadSchemas('db.provides', provides);
   const records = await check(path, () => JSON.parse(read(path)));
   if (!records) return;
@@ -82,6 +83,9 @@ async function checkDb({ records: path, provides }) {
       if (!record?.id) errors.push(`${path}: record ${index + 1} has no id.`);
       else if (ids.has(record.id)) errors.push(`${path}: two records share the id ${record.id}.`);
       else ids.add(record.id);
+    }
+    for (const field of [...note, ...Object.keys(details)]) {
+      if (!records.some(record => fieldOf(record ?? {}, field) !== undefined)) errors.push(`manifest.json: no record has the field ${field}.`);
     }
     console.log(`Checked ${records.length} records.`);
   }

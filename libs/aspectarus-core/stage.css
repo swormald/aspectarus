@@ -3,10 +3,14 @@
 button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
+/* The sidebar, and the stage beside it. */
+.frame { container-type: size; position: absolute; inset: 0; }
+.layout { display: grid; grid-template: minmax(0, 1fr) / minmax(17rem, 20.625%) minmax(0, 1fr); height: 100%; }
+
 /* The viewer fills the stage, with the callouts on top. */
 .stage {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  min-width: 0;
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto;
   overflow: hidden;
@@ -109,9 +113,17 @@ nav small { display: block; font-size: 0.7rem; }
 .track span { position: absolute; right: calc(100% + 0.6rem); padding: 0 0.25rem; translate: 0 -50%; background: rgb(255 255 255 / 0.88); font-size: 0.7rem; text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .zoom:is(:hover, :has(:focus-visible)) span { opacity: 1; }
 
-[role=status] { z-index: 3; grid-area: 2 / 1 / auto / -1; place-self: center; margin: 1rem; padding: 0.5rem 0.75rem; border: 1.5px solid var(--ink); background: var(--paper); }
+.stage > [role=status] { z-index: 3; grid-area: 2 / 1 / auto / -1; place-self: center; margin: 1rem; padding: 0.5rem 0.75rem; border: 1.5px solid var(--ink); background: var(--paper); }
 
-@media (max-width: 720px) {
+/* Records without a viewer. */
+.table { height: 100%; overflow: auto; padding: 1rem; font-size: 0.875rem; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.4rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+td button { text-align: left; text-decoration: underline; }
+tr[aria-selected=true] { background: var(--hatch); }
+
+@container (max-width: 720px) {
+  .layout { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
   .swap { padding-left: 0.75rem; }
   .scale { padding: 1.25rem 0.5rem 3rem; }
 }

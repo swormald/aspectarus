@@ -30,6 +30,18 @@
         "provides": {
           "description": "The formats that every record follows, and the schema of each.",
           "$ref": "#/$defs/formats"
+        },
+        "note": {
+          "description": "Fields that the sidebar shows under a record's name in the list, such as [\"authors\", \"year\"].",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        },
+        "details": {
+          "description": "Fields that the sidebar shows of the selected record, in order, and the label of each. source.license is the field license in source. Leave it out to show every field.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "string", "minLength": 1 }
         }
       }
     },
@@ -45,7 +57,7 @@
         "properties": {
           "name": { "description": "Human-readable name.", "type": "string", "minLength": 1 },
           "module": {
-            "description": "One self-contained ES module that exports mount(container, { url, data, selected, view, onSelect, onView }). Viewers can share it.",
+            "description": "One self-contained ES module that exports mount(container, { url, data, selected, part, view, onSelect, onView }). Viewers can share it.",
             "type": "string",
             "pattern": "^viewer/.+\\.js$"
           },

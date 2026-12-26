@@ -1,6 +1,13 @@
 // Lists the repos in directory.json, or opens the one in ?repo=.
-import { githubUrl, loadDb, openManifest, openStage } from '../v1/core.js';
-import { element, link, recordDetails, recordTable } from './dom.js';
+import { githubUrl, openManifest, openStage } from '../v1/core.js';
+
+// Text always goes in as text, never as HTML.
+function element(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+const link = (text, href) => element('a', { textContent: text, href, target: '_blank', rel: 'noopener noreferrer' });
 
 const page = new URL(location.href);
 const main = document.querySelector('#main');
@@ -83,47 +90,21 @@ async function showStage(repo, { place, repos, viewers }) {
   picker.setAttribute('aria-label', 'Viewer');
   const addOption = (value, textContent) => picker.append(element('option', { value, textContent }));
   for (const [value, name] of Object.entries(viewers)) addOption(value, name);
-  addOption('table', 'Table');
-  const view = element('div', { className: 'view' });
-  const table = element('div', { className: 'view', hidden: true });
-  const details = element('aside', { hidden: true });
-  details.setAttribute('aria-label', 'Selected record');
+  addOption('', 'Table');
+  const view = element('div', { className: 'stage' });
   actions.append(picker);
-  show(repo.manifest.name, element('div', { className: 'data' }, element('div', { className: 'stage' }, view, table), details));
+  show(repo.manifest.name, view);
 
-  let current;
-  let stage;
-  function showTable(visible) {
-    table.hidden = !visible;
-    view.hidden = visible;
-    if (!visible) return;
-    const { records, place: { record: selected } } = current;
-    table.replaceChildren();
-    recordTable(table, { records, selected, onSelect: record => stage ? stage.go({ record, part: undefined }) : change({ ...current, place: { record } }) });
-  }
-  function change(next) {
-    current = next;
-    const { place: { viewer, record }, records } = next;
-    const selected = records.find(({ id }) => id === record);
-    details.replaceChildren(...selected ? recordDetails(selected) : []);
-    details.hidden = !selected;
-    if (!table.hidden) table.querySelectorAll('tbody tr').forEach(row => row.setAttribute('aria-selected', String(row.dataset.id === record)));
-    if (!viewer || picker.value === 'table') return;
-    // A link can lead to a viewer that the menu doesn't have yet.
-    if (![...picker.options].some(({ value }) => value === viewer)) addOption(viewer, viewer);
-    picker.value = viewer;
-  }
-  picker.addEventListener('change', () => {
-    showTable(picker.value === 'table');
-    if (picker.value !== 'table') stage.go({ viewer: picker.value });
+  const stage = await openStage(view, repo, {
+    place,
+    repos,
+    onChange({ place: { viewer = '' } }) {
+      // A link can lead to a viewer that the menu doesn't have yet.
+      if (![...picker.options].some(({ value }) => value === viewer)) addOption(viewer, viewer);
+      picker.value = viewer;
+    },
   });
-
-  if (place?.viewer || !place) {
-    stage = await openStage(view, repo, { place, repos, onChange: change });
-  } else {
-    change({ place, records: (await loadDb(repo))[0].records });
-    showTable(true);
-  }
+  picker.addEventListener('change', () => stage.go({ viewer: picker.value || undefined }));
 }
 
 // The viewers in a repo that accept one of the formats: { 'name/viewer': 'Viewer name' }.

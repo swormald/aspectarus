@@ -1,7 +1,11 @@
-// Shows a place, and lets people move to the places that references.json links it to.
+// Shows a place beside a sidebar with its records, and lets people move to the places that references.json links it to.
 import { loadDb, openUses } from './repo.js';
 import { findLinks, loadLinks, sameDbs } from './references.js';
+import { nameOf } from './records.js';
+import { createSidebar, sidebarHtml } from './sidebar.js';
+import { createTable } from './table.js';
 import { mountViewer, themeUrl, viewerOf } from './viewer.js';
+import sidebarCss from './sidebar.css';
 import stageCss from './stage.css';
 
 const atEnd = 0.02; // how close to an end of the zoom counts as reaching it
@@ -20,7 +24,7 @@ const relations = {
   next: { area: 'swap', label: 'Next:', sign: '›' },
 };
 
-const template = `
+const template = `<div class="frame"><div class="layout">${sidebarHtml}
   <div class="stage">
     <div class="views"></div>
     <nav class="swap" aria-label="Swap"></nav>
@@ -34,15 +38,17 @@ const template = `
       <nav class="in" aria-label="Zoom in"></nav>
     </div>
     <p role="status" hidden></p>
-  </div>`;
+  </div>
+</div></div>`;
 
 const timeNow = () => performance.timeOrigin + performance.now(); // the same in the page and in a viewer's frame
 const clamp = value => Math.min(1, Math.max(0, value));
 
-// Fills container with a repo's stage. place is { dbs, viewer, record, part }, with names from the repo's uses.
-// Without one, the stage starts where the first link does. repos adds more repos by name.
-// onChange gets { place, records } after every move.
-export async function openStage(container, repo, { place: start, repos: more = {}, onChange = () => {} } = {}) {
+// Fills container with a repo's stage and sidebar. place is { dbs, viewer, record, part }, with names from the repo's uses.
+// Without one, the stage starts where the first link does. Without a viewer in it, the records are in a table.
+// repos adds more repos by name. header is an element for the top of the sidebar, and search the text to start with.
+// onChange gets { place, records, search } after every move.
+export async function openStage(container, repo, { place: start, repos: more = {}, header, search, onChange = () => {} } = {}) {
   const [links, uses] = await Promise.all([loadLinks(repo), openUses(repo)]);
   const repos = { ...uses, ...more, self: repo };
   let place = start ?? links.find(({ from }) => from.dbs && from.viewer)?.from;
@@ -55,12 +61,16 @@ export async function openStage(container, repo, { place: start, repos: more = {
   const host = document.createElement('div');
   host.style.cssText = 'position: relative; width: 100%; height: 100%;';
   const root = host.attachShadow({ mode: 'open' });
-  root.innerHTML = `<style>${stageCss}</style>${template}`;
+  root.innerHTML = `<style>${stageCss}${sidebarCss}</style>${template}`;
+  if (header) {
+    header.slot = 'header';
+    host.append(header);
+  }
   container.append(host);
   const find = selector => root.querySelector(selector);
   const stage = find('.stage');
   const track = find('.track');
-  const status = find('[role=status]');
+  const status = find('.stage > [role=status]');
 
   const loading = {}; // the data of each db, by name
   const views = {}; // where each set of dbs was last looked at, so a swap or a return stays there
@@ -75,9 +85,28 @@ export async function openStage(container, repo, { place: start, repos: more = {
   let restedFrom = 0; // when scrolling last stopped, or an end or a place was reached
   let pointer = ''; // where the pointer last was over the bubbles
 
+  const sidebar = createSidebar(root, {
+    search,
+    onSelect: (record, part) => go({ record, part }),
+    onSearch: () => {
+      showRecords();
+      change();
+    },
+  });
+  const change = () => onChange({ place, records: recordsOf(shown.data), search: sidebar.search });
+
   const recordsOf = data => data.flatMap(sets => sets[0].records);
   const kept = (data, record, test) => data.flat().map(set => (
     { ...set, records: set.records.filter(entry => entry.id === record || test(entry)) }));
+
+  // Shows the records that pass both the app's test and the search.
+  const passes = test => record => test(record) && sidebar.matches(record);
+  function showRecords() {
+    if (!shown) return;
+    const test = passes(shown.test);
+    shown.viewer.update({ data: kept(shown.data, place.record, test) });
+    sidebar.filter(test);
+  }
 
   function message(text = '') {
     status.textContent = text;
@@ -179,7 +208,7 @@ export async function openStage(container, repo, { place: start, repos: more = {
     const viewerName = viewer && viewerOf(repos, viewer).name;
     if (!dbs) return [viewerName];
     const entry = record && sameDbs(dbs, place.dbs) && recordsOf(shown.data).find(({ id }) => id === record);
-    const what = entry ? entry.name ?? entry.title ?? record : record ?? dbs.map(name => repos[name].manifest.name).join(', ');
+    const what = entry ? nameOf(entry) : record ?? dbs.map(name => repos[name].manifest.name).join(', ');
     return [what, viewer === place.viewer ? undefined : viewerName].filter(Boolean);
   }
 
@@ -192,7 +221,8 @@ export async function openStage(container, repo, { place: start, repos: more = {
     text.append(Object.assign(document.createElement('strong'), { textContent: name }));
     if (detail) text.append(Object.assign(document.createElement('small'), { textContent: detail }));
     const picture = document.createElement('b');
-    picture.append(sign ?? Object.assign(new Image(), { alt: '', src: viewerOf(repos, target.viewer ?? place.viewer).preview }));
+    const viewer = target.viewer ?? place.viewer;
+    picture.append(sign ?? (viewer ? Object.assign(new Image(), { alt: '', src: viewerOf(repos, viewer).preview }) : '≡'));
     button.append(picture, text);
     // After scrolling, the marked bubble can be another one than the one under the pointer.
     button.addEventListener('click', event => {
@@ -229,17 +259,22 @@ export async function openStage(container, repo, { place: start, repos: more = {
     }));
     if (current !== turn) return;
     // A filter belongs to the records it was made for.
-    const test = shown && sameDbs(next.dbs, shown.place.dbs) ? shown.test : () => true;
+    const same = shown && sameDbs(next.dbs, shown.place.dbs);
+    const test = same ? shown.test : () => true;
     const layer = document.createElement('div');
     find('.views').append(layer);
     const opened = { place: next, layer, data, test, zooms: false };
     try {
-      opened.viewer = await mountViewer(layer, viewerOf(repos, next.viewer), {
-        data: kept(data, next.record, test),
+      const options = {
+        data: kept(data, next.record, same || !shown ? passes(test) : test),
         selected: next.record,
+        part: next.part,
         view: views[next.dbs],
-        onSelect: record => {
-          if (shown === opened && recordsOf(data).some(({ id }) => id === record)) go({ record, part: undefined });
+        onSelect: (record, part) => {
+          if (!recordsOf(data).some(({ id }) => id === record)) return;
+          if (shown === opened) go({ record, part });
+          // A viewer that always shows a record says which one while it opens.
+          else if (!next.record) opened.place = { ...next, record, part };
         },
         onView: view => {
           // An old viewer still reports while the next one loads.
@@ -251,7 +286,8 @@ export async function openStage(container, repo, { place: start, repos: more = {
         onScroll: scroll => {
           if (shown === opened) scrollOn(scroll);
         },
-      });
+      };
+      opened.viewer = next.viewer ? await mountViewer(layer, viewerOf(repos, next.viewer), options) : createTable(layer, options);
     } catch (error) {
       layer.remove();
       throw error;
@@ -261,6 +297,8 @@ export async function openStage(container, repo, { place: start, repos: more = {
       layer.remove();
       return;
     }
+    if (!same) sidebar.fill(next.dbs.map((name, index) => ({ manifest: repos[name].manifest, records: data[index][0].records })), shown ? '' : sidebar.search);
+    sidebar.filter(passes(test));
     // The old viewer stays until the new one is ready.
     shown?.viewer.destroy();
     shown?.layer.remove();
@@ -271,15 +309,16 @@ export async function openStage(container, repo, { place: start, repos: more = {
 
   // Moves to another place. changes has only the fields of the place that differ.
   async function go(changes) {
-    const next = { ...place, ...changes };
+    let next = { ...place, ...changes };
     const current = ++turn;
     message();
     if (shown && next.viewer === shown.place.viewer && sameDbs(next.dbs, shown.place.dbs)) {
-      shown.viewer.update({ selected: next.record ?? null });
+      shown.viewer.update({ selected: next.record ?? null, part: next.part ?? null });
     } else {
       stage.setAttribute('aria-busy', 'true');
       try {
         if (!await open(next, current)) return;
+        next = shown.place;
       } catch (error) {
         if (current === turn) message(error.message);
         return;
@@ -288,8 +327,9 @@ export async function openStage(container, repo, { place: start, repos: more = {
       }
     }
     place = next;
+    sidebar.select(place);
     showLinks();
-    onChange({ place, records: recordsOf(shown.data) });
+    change();
   }
 
   const [outButton, inButton] = root.querySelectorAll('.zoom button');
@@ -345,7 +385,7 @@ export async function openStage(container, repo, { place: start, repos: more = {
     filter(test) {
       if (!shown) return;
       shown.test = test;
-      shown.viewer.update({ data: kept(shown.data, place.record, test) });
+      showRecords();
     },
   };
 }

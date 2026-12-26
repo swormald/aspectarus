@@ -37,7 +37,7 @@ addEventListener('message', async ({ data: { code, css, ...options }, ports }) =
   try {
     document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
     const { mount } = await import(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-    viewer = await mount(document.querySelector('#viewer'), { ...options, onSelect: id => port.postMessage({ select: id }), onView: view => port.postMessage({ view }) });
+    viewer = await mount(document.querySelector('#viewer'), { ...options, onSelect: (record, part) => port.postMessage({ select: { record, part } }), onView: view => port.postMessage({ view }) });
     updates.forEach(changes => viewer.update(changes));
     port.postMessage({ ready: true });
   } catch (error) {
@@ -56,7 +56,7 @@ export function viewerOf(repos, path) {
 }
 
 // Fills container with a viewer from viewerOf. data is a list of { format, url, records } from loadDb.
-export async function mountViewer(container, { name, module, stylesheet, accepts }, { data, selected, view, onSelect, onView, onScroll }) {
+export async function mountViewer(container, { name, module, stylesheet, accepts }, { data, selected, part, view, onSelect, onView, onScroll }) {
   const accepted = list => list.filter(({ format }) => Object.hasOwn(accepts, format));
   if (!accepted(data).length) throw new Error(`${name} can't show ${data.map(({ format }) => format).join(', ')}.`);
   const [code, css] = await Promise.all([
@@ -78,12 +78,12 @@ export async function mountViewer(container, { name, module, stylesheet, accepts
     port.onmessage = ({ data: message }) => {
       if (message.ready) resolve();
       else if (message.error) reject(new Error(`${name}: ${message.error}`));
-      else if ('select' in message) onSelect(message.select);
+      else if ('select' in message) onSelect(message.select.record, message.select.part);
       else if ('view' in message) onView(message.view);
       else if ('scroll' in message) onScroll(message.scroll);
     };
     // The frame's origin is opaque, so it can't be named here.
-    frame.contentWindow.postMessage({ code, css, url: module, data: accepted(data), selected, view }, '*', [port2]);
+    frame.contentWindow.postMessage({ code, css, url: module, data: accepted(data), selected, part, view }, '*', [port2]);
   }).catch(error => {
     frame.remove();
     throw error;
