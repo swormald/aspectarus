@@ -33,7 +33,7 @@ aspectarus-<kind>-<name>/
 ├── references.json
 ├── .github/workflows/publish.yml
 ├── db/       records.json, schemas/
-├── viewer/   viewer.js, style.css, preview.jpg, icon.svg, index.html
+├── viewer/   viewer.js, style.css, preview.jpg, icon.svg
 └── app/      index.html, app.js, style.css
 ```
 
@@ -131,11 +131,12 @@ about 640 × 480, with the subject in the middle). The directory and the callout
 
 A viewer always runs in a sandboxed frame. It can't reach the page, its cookies or its
 storage, so it's safe to open one from anybody. If it needs npm packages, bundle them into
-`viewer.js` with `npm run build` and commit the result. `viewer/index.html` is a demo.
+`viewer.js` with `npm run build` and commit the result. To try one, see
+[Try it locally](#try-it-locally).
 
 The frame has the Aspectarus **theme**: the font, and CSS variables for the look that all repos share, such
 as `--ink`, `--paper`, `--fill`, `--mark`, `--hatch` and `--canvas`.
-[theme.css](libs/aspectarus-core/theme/theme.css) explains each one. Pages, such as an app or a demo, link to
+[theme.css](libs/aspectarus-core/theme/theme.css) explains each one. Pages, such as an app, link to
 `https://swormald.github.io/aspectarus/v1/theme.css`. In a viewer that doesn't zoom, `--inset-left`
 and `--inset-right` are the space that callouts take. Use them as padding.
 
@@ -208,8 +209,7 @@ jobs:
 ```
 
 This validates the repo and publishes its files on GitHub Pages. The home page is `app/`,
-else the demo in `viewer/`, else a page about the data. Every repo therefore opens on its own
-page and in Aspectarus. To only validate, use `swormald/aspectarus/scripts/validate@v1`.
+else a page about the repo that links to it in Aspectarus. To only validate, use `swormald/aspectarus/scripts/validate@v1`.
 
 | Check | CI | On load |
 |---|---|---|
@@ -220,8 +220,22 @@ page and in Aspectarus. To only validate, use `swormald/aspectarus/scripts/valid
 | Links in `references.json` name repos, records and parts that exist | ✓ | |
 | Files exist, ids are unique, `db/` has no code, `viewer.js` is self-contained | ✓ | |
 
+### Try it locally
+
+Serve the repo, with permission for other pages to read it, and open its manifest in Aspectarus:
+
+```sh
+npx serve --cors
+```
+
+`https://swormald.github.io/aspectarus/?repo=http://localhost:3000/manifest.json`
+
+A viewer shows records from the same repo, or else from a db in the directory. If port 3000 is
+taken, `serve` prints another one. The browser can ask whether the page may reach your computer. An app also opens by itself, at `http://localhost:3000/app/`.
+
 ## Rules
 
+- **Only Aspectarus runs viewers.** An app shows them on Aspectarus's stage. No page mounts one itself.
 - **No redirects or compatibility code.** When something is renamed, moved or changed,
   update everything that uses it and delete the old version. Don't leave redirects,
   aliases, stub repos or fallbacks for old formats.

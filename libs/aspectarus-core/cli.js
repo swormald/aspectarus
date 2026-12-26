@@ -94,7 +94,6 @@ async function checkViewer(name, { module, stylesheet, preview, accepts }) {
   await loadSchemas(`viewers.${name}.accepts`, accepts);
   mustExist(`viewers.${name}.stylesheet`, stylesheet);
   mustExist(`viewers.${name}.preview`, preview);
-  checkPage('viewer/index.html');
   await init;
   await check(module, () => {
     const [imports, exports] = parse(read(module));
