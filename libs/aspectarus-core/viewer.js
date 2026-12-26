@@ -13,7 +13,15 @@ const frameHtml = `<!doctype html>
 <style>html, body, #viewer { height: 100%; margin: 0; }</style>
 <div id="viewer"></div>
 <script type="module">
+// Tells the page about scrolling, except where something in the viewer scrolls.
 let port;
+const scrolls = ({ scrollTop, clientHeight, scrollHeight }, distance) => distance < 0 ? scrollTop > 0 : scrollTop + clientHeight < scrollHeight - 1;
+addEventListener('wheel', event => {
+  if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+  const distance = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
+  const used = event.composedPath().some(node => node instanceof Element && /auto|scroll/.test(getComputedStyle(node).overflowY) && scrolls(node, distance));
+  port?.postMessage({ scroll: used ? 0 : distance });
+}, { capture: true, passive: true });
 addEventListener('message', async ({ data: { code, css, ...options }, ports }) => {
   [port] = ports;
   let viewer;
@@ -46,7 +54,7 @@ export function viewerOf(repos, path) {
 }
 
 // Fills container with a viewer from viewerOf. data is a list of { format, url, records } from loadDb.
-export async function mountViewer(container, { name, module, stylesheet, accepts }, { data, selected, view, onSelect, onView }) {
+export async function mountViewer(container, { name, module, stylesheet, accepts }, { data, selected, view, onSelect, onView, onScroll }) {
   const accepted = list => list.filter(({ format }) => Object.hasOwn(accepts, format));
   if (!accepted(data).length) throw new Error(`${name} can't show ${data.map(({ format }) => format).join(', ')}.`);
   const [code, css] = await Promise.all([
@@ -70,6 +78,7 @@ export async function mountViewer(container, { name, module, stylesheet, accepts
       else if (message.error) reject(new Error(`${name}: ${message.error}`));
       else if ('select' in message) onSelect(message.select);
       else if ('view' in message) onView(message.view);
+      else if ('scroll' in message) onScroll(message.scroll);
     };
     // The frame's origin is opaque, so it can't be named here.
     frame.contentWindow.postMessage({ code, css, url: module, data: accepted(data), selected, view }, '*', [port2]);

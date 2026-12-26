@@ -9,6 +9,9 @@ const step = 0.1; // how far one press of an arrow zooms
 const maximumBubbles = 3; // at each end of the ruler
 const notch = 100; // how far to scroll, in pixels, to get to the next bubble
 const pause = 250; // the shortest time between two bubbles, in milliseconds
+const rest = 400; // how long scrolling has to stop at an end before it can go on to the next place, in milliseconds
+const push = 200; // how far to scroll after that, in pixels
+const patience = 1200; // how long a push that stops halfway still counts, in milliseconds
 const relations = {
   zoomOut: { area: 'out', label: 'Zoom out to' },
   zoomIn: { area: 'in', label: 'Zoom in to' },
@@ -66,6 +69,9 @@ export async function openStage(container, repo, { place: start, repos: more = {
   let firsts = { out: 0, in: 0 }; // the first bubble that shows in each area
   let scrolled = 0;
   let pickedAt = 0;
+  let pushed = 0; // how far scrolling has gone on past an end
+  let pushEnd; // the timer that forgets it
+  let restedFrom = 0; // when scrolling last stopped, or an end or a place was reached
   let pointer = ''; // where the pointer last was over the bubbles
 
   const recordsOf = data => data.flatMap(sets => sets[0].records);
@@ -85,6 +91,7 @@ export async function openStage(container, repo, { place: start, repos: more = {
     // A viewer without a zoom is always at both ends.
     for (const [area, away] of [['out', zoom > atEnd], ['in', zoom < 1 - atEnd]]) {
       const nav = find(`.${area}`);
+      if (nav.inert && !away) restedFrom = performance.now();
       nav.inert = zooms && away;
       if (nav.inert && picked?.area === area) pick();
     }
@@ -111,6 +118,8 @@ export async function openStage(container, repo, { place: start, repos: more = {
 
   // Marks one of the bubbles by the ruler, and shows it. Without an index, none is marked.
   function pick(area, index) {
+    clearTimeout(pushEnd);
+    pushed = 0;
     picked = area && { area, index };
     for (const [side, first] of Object.entries(firsts)) {
       const buttons = [...find(`.${side}`).children];
@@ -134,6 +143,29 @@ export async function openStage(container, repo, { place: start, repos: more = {
     scrolled = 0;
     pickedAt = performance.now();
     pick(area, picked ? (picked.index + onward + length) % length : 0);
+  }
+
+  // Scrolling that stops at an end and then goes on opens the first bubble there. It's marked on the way.
+  // Scrolling zooms out when it goes down, as on any map. In a viewer that doesn't zoom, out is up.
+  function scrollOn(distance) {
+    const rested = performance.now() - restedFrom > rest;
+    restedFrom = performance.now();
+    if (stage.hasAttribute('aria-busy')) return;
+    const area = distance > 0 === shown.zooms ? 'out' : 'in';
+    const nav = find(`.${area}`);
+    if (!distance || nav.inert || !nav.children.length || (pushed && picked.area !== area)) {
+      if (pushed) pick();
+      return;
+    }
+    if (!pushed && !rested) return;
+    const total = pushed + Math.abs(distance);
+    if (total >= push) {
+      nav.children[0].click();
+      return;
+    }
+    pick(area, 0);
+    pushed = total;
+    pushEnd = setTimeout(pick, patience);
   }
 
   function zoomTo(zoom) {
@@ -214,6 +246,9 @@ export async function openStage(container, repo, { place: start, repos: more = {
           views[next.dbs] = opened.zooms ? { ...view, zoom: clamp(view.zoom) } : view;
           if (shown === opened) showZoom();
         },
+        onScroll: distance => {
+          if (shown === opened) scrollOn(distance);
+        },
       });
     } catch (error) {
       layer.remove();
@@ -250,6 +285,7 @@ export async function openStage(container, repo, { place: start, repos: more = {
       }
     }
     place = next;
+    restedFrom = performance.now();
     showLinks();
     onChange({ place, records: recordsOf(shown.data) });
   }
@@ -261,6 +297,7 @@ export async function openStage(container, repo, { place: start, repos: more = {
   const distanceOf = ({ deltaY, deltaMode }) => deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? innerHeight : 1);
   find('.zoom').addEventListener('wheel', event => {
     event.preventDefault();
+    scrollOn(distanceOf(event));
     zoomBy(-distanceOf(event) / 1000);
   }, { passive: false });
   for (const area of ['out', 'in']) {

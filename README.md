@@ -193,9 +193,10 @@ Only the stage reads links, so apps and viewers never have to. It shows a number
 
 - **Zoom out** and **zoom in** on the right, above and below a ruler that shows how far the view is zoomed and
   moves it. Zoom-out callouts appear once the view is all the way out, and zoom-in callouts once it's all the
-  way in. Scrolling over the view or the ruler only ever zooms. Scrolling over the callouts goes round them,
-  and a click opens the marked one. At most three show at each end. A viewer that doesn't zoom has no ruler
-  and always shows both.
+  way in. Scrolling stops there. After a pause, scrolling on opens the first callout, the one by the ruler.
+  Scrolling over the callouts goes round them, and a click opens the marked one. At most three show at each end.
+  A viewer that doesn't zoom has no ruler and always shows both. Scrolling up at its top leads out, and down at
+  its bottom leads in.
 - **Swap**, **previous** and **next** on the left. A swap keeps the selected record and the view.
 
 ### Publishing
