@@ -136,8 +136,8 @@ storage, so it's safe to open one from anybody. If it needs npm packages, bundle
 The frame has the Aspectarus **theme**: the font, and CSS variables for the look that all repos share, such
 as `--ink`, `--paper`, `--fill`, `--mark`, `--hatch` and `--canvas`.
 [theme.css](libs/aspectarus-core/theme/theme.css) explains each one. Pages, such as an app or a demo, link to
-`https://swormald.github.io/aspectarus/v1/theme.css`. In a viewer that doesn't zoom, `--inset-top`,
-`--inset-bottom` and `--inset-left` are the space that callouts take. Use them as padding.
+`https://swormald.github.io/aspectarus/v1/theme.css`. In a viewer that doesn't zoom, `--inset-left`
+and `--inset-right` are the space that callouts take. Use them as padding.
 
 ### Apps
 
@@ -191,9 +191,10 @@ If several links match, the closest wins: a part, then a record, then `*`, then 
 
 Only the stage reads links, so apps and viewers never have to. It shows a numbered callout for each one:
 
-- **Zoom out** at the top, once the view is all the way out, and **zoom in** at the bottom, once it's all
-  the way in. The ruler on the right shows how far that is, and moves the view. A viewer that doesn't
-  zoom always shows both.
+- **Zoom out** and **zoom in** on the right, above and below a ruler that shows how far the view is zoomed and
+  moves it. Zoom-out callouts appear once the view is all the way out, and zoom-in callouts once it's all the
+  way in. Scrolling on goes through them one by one, starting at the ruler, and a click or Enter opens one. At
+  most three show at each end. A viewer that doesn't zoom has no ruler and always shows both.
 - **Swap**, **previous** and **next** on the left. A swap keeps the selected record and the view.
 
 ### Publishing

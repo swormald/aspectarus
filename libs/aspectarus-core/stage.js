@@ -6,6 +6,10 @@ import stageCss from './stage.css';
 
 const atEnd = 0.02; // how close to an end of the zoom counts as reaching it
 const step = 0.1; // how far one press of an arrow zooms
+const maximumBubbles = 3; // at each end of the ruler
+const notch = 100; // how far to scroll, in pixels, to get to the next bubble
+const pause = 250; // the shortest time between two bubbles, in milliseconds
+const opposite = { out: 'in', in: 'out' };
 const relations = {
   zoomOut: { area: 'out', label: 'Zoom out to' },
   zoomIn: { area: 'in', label: 'Zoom in to' },
@@ -17,13 +21,15 @@ const relations = {
 const template = `
   <div class="stage">
     <div class="views"></div>
-    <nav class="out" aria-label="Zoom out"></nav>
     <nav class="swap" aria-label="Swap"></nav>
-    <nav class="in" aria-label="Zoom in"></nav>
-    <div class="zoom" hidden>
-      <button type="button" aria-label="Zoom out">^</button>
-      <div class="track" role="slider" tabindex="0" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>
-      <button type="button" aria-label="Zoom in">v</button>
+    <div class="scale">
+      <nav class="out" aria-label="Zoom out"></nav>
+      <div class="zoom" hidden>
+        <button type="button" aria-label="Zoom out">^</button>
+        <div class="track" role="slider" tabindex="0" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>
+        <button type="button" aria-label="Zoom in">v</button>
+      </div>
+      <nav class="in" aria-label="Zoom in"></nav>
     </div>
     <p role="status" hidden></p>
   </div>`;
@@ -57,6 +63,9 @@ export async function openStage(container, repo, { place: start, repos: more = {
   const views = {}; // where each set of dbs was last looked at, so a swap or a return stays there
   let shown; // { place, viewer, layer, data, test, zooms }
   let turn = 0;
+  let picked; // the bubble that scrolling has reached: { area, index }, counted from the ruler
+  let scrolled = 0;
+  let pickedAt = 0;
 
   const recordsOf = data => data.flatMap(sets => sets[0].records);
   const kept = (data, record, test) => data.flat().map(set => (
@@ -73,8 +82,13 @@ export async function openStage(container, repo, { place: start, repos: more = {
     find('.zoom').hidden = !zooms;
     stage.toggleAttribute('data-zooms', zooms);
     // A viewer without a zoom is always at both ends.
-    find('.out').inert = zooms && zoom > atEnd;
-    find('.in').inert = zooms && zoom < 1 - atEnd;
+    for (const [area, away] of [['out', zoom > atEnd], ['in', zoom < 1 - atEnd]]) {
+      const nav = find(`.${area}`);
+      // Arriving at an end shows its bubbles. Only scrolling on after that picks one.
+      if (nav.inert && !away) pickedAt = performance.now();
+      nav.inert = zooms && away;
+      if (nav.inert && picked?.area === area) pick();
+    }
     if (!zooms) return;
     track.style.setProperty('--zoom', zoom);
     track.setAttribute('aria-valuenow', Math.round(zoom * 100));
@@ -92,8 +106,55 @@ export async function openStage(container, repo, { place: start, repos: more = {
 
   // A viewer without a zoom always has callouts on it, so it's told how much room they take.
   function showInsets() {
-    const size = (selector, side) => shown.zooms ? 0 : find(selector)[side];
-    shown.viewer.setInsets({ top: size('.out', 'offsetHeight'), bottom: size('.in', 'offsetHeight'), left: size('.swap', 'offsetWidth') });
+    const width = (selector, bubbles = selector) => shown.zooms || !root.querySelector(`${bubbles} button`) ? 0 : find(selector).offsetWidth;
+    shown.viewer.setInsets({ left: width('.swap'), right: width('.scale', ':is(.out, .in)') });
+  }
+
+  // Marks the bubble that scrolling has reached, and shows it with the ones before it.
+  function pick(next) {
+    if (Boolean(next) !== Boolean(picked)) shown.viewer.holdScroll(Boolean(next));
+    picked = next;
+    for (const area of ['out', 'in']) {
+      const index = picked?.area === area ? picked.index : -1;
+      const buttons = [...find(`.${area}`).children];
+      const first = Math.max(0, index - maximumBubbles + 1);
+      buttons.forEach((button, position) => {
+        button.hidden = position < first || position >= first + maximumBubbles;
+        button.toggleAttribute('data-picked', position === index);
+      });
+      find(`.${area}`).style.setProperty('--bubbles', Math.min(buttons.length, maximumBubbles));
+    }
+    if (picked) track.setAttribute('aria-valuetext', pickedButton().getAttribute('aria-label'));
+    else track.removeAttribute('aria-valuetext');
+  }
+
+  const pickedButton = () => find(`.${picked.area}`).children[picked.index];
+
+  // Goes one bubble further out or in. Returns false where there are none, so the view can zoom instead.
+  function pickNext(area) {
+    if (picked?.area === opposite[area]) {
+      pick(picked.index ? { ...picked, index: picked.index - 1 } : undefined);
+      return true;
+    }
+    const nav = find(`.${area}`);
+    if (nav.inert || !nav.children.length) return false;
+    pick({ area, index: Math.min((picked?.index ?? -1) + 1, nav.children.length - 1) });
+    return true;
+  }
+
+  // Scrolling zooms out when it goes down, as on any map. In a viewer that doesn't zoom, out is up.
+  function scroll(distance) {
+    const area = distance > 0 === shown.zooms ? 'out' : 'in';
+    if (!picked && (find(`.${area}`).inert || !find(`.${area}`).children.length)) {
+      scrolled = 0;
+      return false;
+    }
+    if (Math.sign(distance) !== Math.sign(scrolled)) scrolled = 0;
+    scrolled += distance;
+    if (Math.abs(scrolled) < notch || performance.now() - pickedAt < pause) return true;
+    scrolled = 0;
+    pickedAt = performance.now();
+    return pickNext(area);
   }
 
   function zoomTo(zoom) {
@@ -135,6 +196,7 @@ export async function openStage(container, repo, { place: start, repos: more = {
       button.append(Object.assign(document.createElement('i'), { textContent: index + 1, ariaHidden: 'true' }));
     });
     for (const [area, buttons] of Object.entries(bubbles)) find(`.${area}`).replaceChildren(...buttons);
+    pick();
     showMarks();
     showZoom();
     showInsets();
@@ -166,6 +228,9 @@ export async function openStage(container, repo, { place: start, repos: more = {
           opened.zooms = Number.isFinite(view?.zoom);
           views[next.dbs] = opened.zooms ? { ...view, zoom: clamp(view.zoom) } : view;
           if (shown === opened) showZoom();
+        },
+        onScroll: distance => {
+          if (shown === opened) scroll(distance);
         },
       });
     } catch (error) {
@@ -209,13 +274,21 @@ export async function openStage(container, repo, { place: start, repos: more = {
 
   const [outButton, inButton] = root.querySelectorAll('.zoom button');
   const zoomBy = amount => zoomTo(views[shown.place.dbs].zoom + amount);
-  outButton.addEventListener('click', () => zoomBy(-step));
-  inButton.addEventListener('click', () => zoomBy(step));
-  track.addEventListener('keydown', event => {
-    const amount = { ArrowUp: -step, ArrowLeft: -step, ArrowDown: step, ArrowRight: step, Home: -1, End: 1 }[event.key];
-    if (!amount) return;
+  const press = area => pickNext(area) || zoomBy(area === 'out' ? -step : step);
+  outButton.addEventListener('click', () => press('out'));
+  inButton.addEventListener('click', () => press('in'));
+  find('.scale').addEventListener('wheel', event => {
     event.preventDefault();
-    zoomBy(amount);
+    if (!scroll(event.deltaY) && shown.zooms) zoomBy(-event.deltaY / 1000);
+  }, { passive: false });
+  track.addEventListener('keydown', event => {
+    const area = { ArrowUp: 'out', ArrowLeft: 'out', ArrowDown: 'in', ArrowRight: 'in' }[event.key];
+    const end = { Home: 0, End: 1 }[event.key];
+    if (area) press(area);
+    else if (end !== undefined) zoomTo(end);
+    else if (event.key === 'Enter' && picked) pickedButton().click();
+    else return;
+    event.preventDefault();
   });
   const drag = event => {
     if (event.type === 'pointerdown') track.setPointerCapture(event.pointerId);

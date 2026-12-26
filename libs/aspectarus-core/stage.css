@@ -19,25 +19,29 @@ button { padding: 0; border: 0; background: none; color: inherit; font: inherit;
 /* The next viewer loads behind the one that is shown. */
 .views > div + div { z-index: -1; }
 
-nav { z-index: 1; display: flex; justify-content: center; gap: 1.75rem; pointer-events: none; transition: opacity 0.2s; }
+nav { z-index: 1; display: flex; flex-direction: column; pointer-events: none; transition: opacity 0.2s, height 0.2s; }
 nav:empty { display: none; }
-.out { grid-area: 1 / 1 / auto / -1; padding: 1.25rem 3.5rem 0.75rem; }
-.in { grid-area: 3 / 1 / auto / -1; padding: 0.75rem 3.5rem 1.75rem; }
-.swap { grid-area: 2 / 1; flex-direction: column; align-items: flex-start; gap: 1.25rem; padding: 0 0.75rem 0 1.25rem; }
+/* The ruler, with where zooming out leads above it and where zooming in leads below it. It gives them the room they need. */
+.scale { z-index: 2; grid-area: 1 / 3 / -1 / auto; display: flex; flex-direction: column; justify-content: space-between; align-items: center; min-height: 0; padding: 1.25rem 1rem 1.5rem; pointer-events: none; }
+:is(.out, .in) { flex: none; gap: 0.9rem; height: calc(var(--bubbles, 0) * 3.9rem); }
+:is(.out, .in)[inert] { height: 0; }
+.out { flex-direction: column-reverse; justify-content: flex-end; }
+.in { justify-content: flex-end; }
+.swap { grid-area: 1 / 1 / -1 / auto; justify-content: center; align-items: flex-start; gap: 1.25rem; padding: 0 0.75rem 0 1.25rem; }
 .stage[aria-busy=true] nav { opacity: 0.5; cursor: progress; }
 
 /* A callout: a numbered circle with a line to its name. */
 nav button { position: relative; display: flex; align-items: center; text-align: left; pointer-events: auto; transition: opacity 0.2s, scale 0.2s; }
 nav[inert] button { opacity: 0; scale: 0.4; pointer-events: none; }
-nav button:is(:hover, :focus-visible) { z-index: 1; }
+nav button:is(:hover, :focus-visible, [data-picked]) { z-index: 1; }
 nav button:focus-visible { outline: 0; }
 nav b {
   display: grid;
   flex: none;
   place-items: center;
   overflow: hidden;
-  width: 4rem;
-  height: 4rem;
+  width: 3rem;
+  height: 3rem;
   border: 1.5px solid var(--ink);
   border-radius: 50%;
   background: #FFF;
@@ -45,9 +49,8 @@ nav b {
   font-weight: 400;
   transition: border-color 0.15s, scale 0.15s;
 }
-.swap b { width: 3rem; height: 3rem; }
 nav img { width: 100%; height: 100%; object-fit: cover; }
-nav button:is(:hover, :focus-visible) b { border-color: var(--mark); scale: 1.3; }
+nav button:is(:hover, :focus-visible, [data-picked]) b { border-color: var(--mark); scale: 1.3; }
 nav button:focus-visible b { outline: 2px solid var(--focus); outline-offset: 2px; }
 nav i {
   position: absolute;
@@ -65,7 +68,7 @@ nav i {
   font-style: normal;
   font-weight: 600;
 }
-/* The name shows on hover: below a circle at the top, above one at the bottom, beside one at the side. */
+/* The name shows beside a circle on hover, or when scrolling has reached it. */
 nav span {
   position: absolute;
   width: max-content;
@@ -77,21 +80,17 @@ nav span {
   pointer-events: none;
   transition: opacity 0.15s;
 }
-nav button:is(:hover, :focus-visible) span { opacity: 1; }
-nav span::before { position: absolute; content: ''; }
-:is(.out, .in) span { left: 50%; translate: -50%; text-align: center; }
-:is(.out, .in) span::before { left: 50%; height: 1rem; margin-left: -1px; border-left: 2px solid var(--mark); }
-.out span { top: calc(100% + 1.5rem); }
-.out span::before { bottom: 100%; }
-.in span { bottom: calc(100% + 1.5rem); }
-.in span::before { top: 100%; }
+nav button:is(:hover, :focus-visible, [data-picked]) span { opacity: 1; }
+nav span::before { position: absolute; top: calc(50% - 1px); width: 1.25rem; border-top: 2px solid var(--mark); content: ''; }
 .swap span { left: calc(100% + 1.75rem); }
-.swap span::before { top: calc(50% - 1px); right: 100%; width: 1.25rem; border-top: 2px solid var(--mark); }
+.swap span::before { right: 100%; }
+.scale nav span { right: calc(100% + 1.75rem); }
+.scale nav span::before { left: 100%; }
 nav strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; text-transform: uppercase; }
 nav small { display: block; font-size: 0.7rem; }
 
 /* A ruler. */
-.zoom { z-index: 2; grid-area: 1 / 3 / -1 / auto; display: flex; flex-direction: column; width: 1.5rem; margin: 1.25rem 1.25rem 1.75rem 0; border: 1.5px solid var(--ink); background: #FFF; }
+.zoom { display: flex; flex: 1; flex-direction: column; width: 1.5rem; min-height: 0; pointer-events: auto; border: 1.5px solid var(--ink); background: #FFF; }
 .zoom button { flex: none; height: 1.75rem; }
 .zoom button:hover { background: var(--ink); color: #FFF; }
 .track {
@@ -113,8 +112,7 @@ nav small { display: block; font-size: 0.7rem; }
 [role=status] { z-index: 3; grid-area: 2 / 1 / auto / -1; place-self: center; margin: 1rem; padding: 0.5rem 0.75rem; border: 1.5px solid var(--ink); background: var(--paper); }
 
 @media (max-width: 720px) {
-  .out, .in { gap: 1.25rem; }
   .swap { padding-left: 0.75rem; }
-  .zoom { margin-right: 0.5rem; }
+  .scale { padding: 1.25rem 0.5rem 3rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
