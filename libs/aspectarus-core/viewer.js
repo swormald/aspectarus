@@ -20,7 +20,7 @@ addEventListener('wheel', event => {
   if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
   const distance = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
   const used = event.composedPath().some(node => node instanceof Element && /auto|scroll/.test(getComputedStyle(node).overflowY) && scrolls(node, distance));
-  port?.postMessage({ scroll: used ? 0 : distance });
+  port?.postMessage({ scroll: used ? 0 : distance, time: performance.timeOrigin + event.timeStamp });
 }, { capture: true, passive: true });
 addEventListener('message', async ({ data: { code, css, ...options }, ports }) => {
   [port] = ports;
@@ -78,7 +78,7 @@ export async function mountViewer(container, { name, module, stylesheet, accepts
       else if (message.error) reject(new Error(`${name}: ${message.error}`));
       else if ('select' in message) onSelect(message.select);
       else if ('view' in message) onView(message.view);
-      else if ('scroll' in message) onScroll(message.scroll);
+      else if ('scroll' in message) onScroll(message.scroll, message.time);
     };
     // The frame's origin is opaque, so it can't be named here.
     frame.contentWindow.postMessage({ code, css, url: module, data: accepted(data), selected, view }, '*', [port2]);

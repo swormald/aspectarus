@@ -36,6 +36,7 @@ const template = `
     <p role="status" hidden></p>
   </div>`;
 
+const timeNow = () => performance.timeOrigin + performance.now(); // the same in the page and in a viewer's frame
 const clamp = value => Math.min(1, Math.max(0, value));
 
 // Fills container with a repo's stage. place is { dbs, viewer, record, part }, with names from the repo's uses.
@@ -91,7 +92,7 @@ export async function openStage(container, repo, { place: start, repos: more = {
     // A viewer without a zoom is always at both ends.
     for (const [area, away] of [['out', zoom > atEnd], ['in', zoom < 1 - atEnd]]) {
       const nav = find(`.${area}`);
-      if (nav.inert && !away) restedFrom = performance.now();
+      if (nav.inert && !away) restedFrom = timeNow();
       nav.inert = zooms && away;
       if (nav.inert && picked?.area === area) pick();
     }
@@ -147,9 +148,10 @@ export async function openStage(container, repo, { place: start, repos: more = {
 
   // Scrolling that stops at an end and then goes on opens the first bubble there. It's marked on the way.
   // Scrolling zooms out when it goes down, as on any map. In a viewer that doesn't zoom, out is up.
-  function scrollOn(distance) {
-    const rested = performance.now() - restedFrom > rest;
-    restedFrom = performance.now();
+  // time is when it was scrolled, because a busy page hears of it later.
+  function scrollOn(distance, time) {
+    const rested = time - restedFrom > rest;
+    restedFrom = Math.max(restedFrom, time);
     if (stage.hasAttribute('aria-busy')) return;
     const area = distance > 0 === shown.zooms ? 'out' : 'in';
     const nav = find(`.${area}`);
@@ -246,8 +248,8 @@ export async function openStage(container, repo, { place: start, repos: more = {
           views[next.dbs] = opened.zooms ? { ...view, zoom: clamp(view.zoom) } : view;
           if (shown === opened) showZoom();
         },
-        onScroll: distance => {
-          if (shown === opened) scrollOn(distance);
+        onScroll: (distance, time) => {
+          if (shown === opened) scrollOn(distance, time);
         },
       });
     } catch (error) {
@@ -285,7 +287,7 @@ export async function openStage(container, repo, { place: start, repos: more = {
       }
     }
     place = next;
-    restedFrom = performance.now();
+    restedFrom = timeNow();
     showLinks();
     onChange({ place, records: recordsOf(shown.data) });
   }
@@ -297,7 +299,7 @@ export async function openStage(container, repo, { place: start, repos: more = {
   const distanceOf = ({ deltaY, deltaMode }) => deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? innerHeight : 1);
   find('.zoom').addEventListener('wheel', event => {
     event.preventDefault();
-    scrollOn(distanceOf(event));
+    scrollOn(distanceOf(event), performance.timeOrigin + event.timeStamp);
     zoomBy(-distanceOf(event) / 1000);
   }, { passive: false });
   for (const area of ['out', 'in']) {
