@@ -112,8 +112,8 @@ export function mount(container, { url, data, selected, view, onSelect, onView }
   // selected: the id of the record to mark at the start, if there is one.
   // view:     where to start, if there is a place to return to.
   // onSelect: call it with an id when the user picks a record.
-  // onView:   call it with { zoom, ... } when the view moves, and once before mount returns. Leave it out
-  //           if the viewer doesn't zoom.
+  // onView:   call it with { zoom, ... } when the view moves, and once before mount returns. Every
+  //           viewer that zooms has to, so scrolling on can lead to the next place.
   return {
     // Gets only the fields that changed. Move to the selected record; null clears the selection.
     update({ data, selected, view }) {},
@@ -122,7 +122,7 @@ export function mount(container, { url, data, selected, view, onSelect, onView }
 ```
 
 `zoom` goes from 0, all the way out, to 1, all the way in. `marks` can name the steps in between, such as
-`['World', 'Country', 'City']`. A view can have more fields. Viewers that use
+`['World', 'Country', 'City']`. Set `aria-busy` on a part that is loading, so scrolling over it waits. A view can have more fields. Viewers that use
 the same ones can take over from each other at the same place: maps use `lat` and `lng`.
 
 A repo can have several viewers, each with its own name under `viewers`. They can share a module and
@@ -195,8 +195,8 @@ Only the stage reads links, so apps and viewers never have to. It shows a number
   moves it. Zoom-out callouts appear once the view is all the way out, and zoom-in callouts once it's all the
   way in. Scrolling stops there. After a pause, scrolling on opens the first callout, the one by the ruler.
   Scrolling over the callouts goes round them, and a click opens the marked one. At most three show at each end.
-  A viewer that doesn't zoom has no ruler and always shows both. Scrolling up at its top leads out, and down at
-  its bottom leads in.
+  A viewer that doesn't zoom has no ruler and always shows both. Over text that scrolls, going on up from
+  the top leads out, and down from the bottom leads in.
 - **Swap**, **previous** and **next** on the left. A swap keeps the selected record and the view.
 
 ### Publishing
